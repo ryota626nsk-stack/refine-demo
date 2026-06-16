@@ -1,0 +1,261 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refine — あなたの記録</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4efe3;--paper-2:#faf6ec;--ink:#23211c;--ink-soft:#5b564b;--ink-faint:#8a8475;
+    --line:#ddd4c0;--line-soft:#e8e0cf;--shu:#c4402a;--shu-soft:#e8d3cb;--indigo:#2c3a52;--indigo-soft:#e4eaf2;
+    --moss:#5b6e44;--moss-soft:#dfe6d2;--amber:#b3791f;
+    --shadow:0 1px 0 #fff8,0 18px 40px -24px #23211c55;--mono:"SFMono-Regular",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:radial-gradient(120% 70% at 92% -10%,#fbf8f0 0%,transparent 55%),
+    repeating-linear-gradient(0deg,#00000003 0 1px,transparent 1px 4px),var(--paper);
+    color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  a{text-decoration:none;color:inherit}
+  .app{max-width:760px;margin:0 auto;padding:20px 22px 60px}
+  .topnav{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  .back{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-soft);background:#fff8ec;border:1px solid var(--line);border-radius:9px;padding:7px 12px}
+  .back:hover{border-color:var(--ink-faint)}
+  .brand{display:flex;align-items:baseline;gap:9px;margin-left:auto}
+  .brand .mark{font-family:"Shippori Mincho",serif;font-weight:800;font-size:22px;letter-spacing:.03em;position:relative}
+  .brand .mark::after{content:"";position:absolute;right:-9px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--shu);box-shadow:0 0 0 3px #c4402a22}
+  .brand .sub{font-size:10px;color:var(--ink-faint);letter-spacing:.2em}
+
+  .shead{display:flex;align-items:center;gap:18px;background:var(--paper-2);border:1px solid var(--line);border-radius:18px;padding:20px 22px;box-shadow:var(--shadow);margin-bottom:16px;flex-wrap:wrap}
+  .avatar{width:58px;height:58px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-family:"Shippori Mincho",serif;font-weight:800;font-size:24px;color:#fff;background:linear-gradient(150deg,#cf4b32,#9c3019)}
+  .sid{flex:1;min-width:200px}
+  .sid .nm{font-family:"Shippori Mincho",serif;font-weight:800;font-size:22px;letter-spacing:.02em}
+  .sid .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .sid .meta span{font-size:11.5px;color:var(--ink-soft);background:#fff8ec;border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+  .sid .meta .mono{font-family:var(--mono)}
+  .goal-chip b{color:var(--ink);font-weight:700}
+  .goal-edit{border:0;background:none;cursor:pointer;color:var(--indigo);font-size:12px;padding:0 2px}
+  .goal-edit:hover{color:var(--shu)}
+  .goal-input{font-family:inherit;font-size:11.5px;border:1px solid var(--indigo);border-radius:7px;padding:3px 7px;width:170px;background:#fff}
+  .goal-save{border:0;background:var(--indigo);color:#fff;border-radius:6px;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer}
+
+  .cheer{background:linear-gradient(120deg,#fbf3e6,#f6ecd8);border:1px solid var(--line);border-left:3px solid var(--moss);border-radius:14px;padding:15px 18px;margin-bottom:16px;font-size:13.5px;line-height:1.8;color:var(--ink-soft)}
+  .cheer b{color:var(--moss);font-family:"Shippori Mincho",serif;font-size:17px}
+
+  .skpis{display:flex;gap:10px;flex-wrap:wrap}
+  .skpi{text-align:center;background:#fff8ec;border:1px solid var(--line);border-radius:12px;padding:11px 16px;min-width:92px}
+  .skpi .v{font-family:"Shippori Mincho",serif;font-weight:800;font-size:22px;line-height:1;color:var(--shu)}
+  .skpi .v.indigo{color:var(--indigo)}
+  .skpi .v small{font-size:12px;color:var(--ink-faint);font-weight:700;font-family:"Zen Kaku Gothic New"}
+  .skpi .l{font-size:10px;color:var(--ink-faint);margin-top:6px}
+  .skpi .d{font-size:9.5px;font-weight:700;margin-top:3px}
+  .up{color:var(--moss)}.down{color:var(--shu)}
+
+  .card{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+  .ch{font-family:"Shippori Mincho",serif;font-weight:700;font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .ch::before{content:"";width:4px;height:15px;background:var(--shu);border-radius:2px}
+  .csub{font-size:11px;color:var(--ink-faint);margin-bottom:14px;line-height:1.6}
+
+  .axis{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .axis .nm{font-size:12px;color:var(--ink-soft);width:84px;flex:0 0 auto}
+  .axis .tr{flex:1;height:9px;border-radius:9px;background:#eee3cf;overflow:hidden}
+  .axis .fl{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#d98a3a,var(--shu))}
+  .axis .v{font-family:"Shippori Mincho",serif;font-weight:700;font-size:15px;color:var(--shu);width:30px;text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .axis .dl{font-size:10px;font-weight:700;width:42px;text-align:right;flex:0 0 auto}
+
+  .tl{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line-soft);cursor:pointer;transition:background .15s;border-radius:8px}
+  .tl:first-child{border-top:0}
+  .tl:hover{background:#fffaf0}
+  .tl .date{font-family:var(--mono);font-size:11px;color:var(--ink-faint);width:44px;flex:0 0 auto}
+  .tl .unit{flex:1;font-size:12.5px}
+  .tl .unit small{display:block;color:var(--ink-faint);font-size:10.5px}
+  .tl .w{font-family:"Shippori Mincho",serif;font-weight:800;font-size:16px;color:var(--shu);width:40px;text-align:right;font-variant-numeric:tabular-nums}
+  .tl .w small{font-size:9px;color:var(--ink-faint);font-weight:400;display:block;font-family:"Zen Kaku Gothic New"}
+
+  /* focus (現在の課題) */
+  .focus{background:linear-gradient(120deg,#f1ecf6,#efe9f3);border:1px solid #d8cee0;border-left:3px solid #7d5a8c;border-radius:14px;padding:16px 18px;margin-bottom:16px}
+  .focus .fh{font-family:"Shippori Mincho",serif;font-weight:700;font-size:14px;color:#5e4470;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+  .focus .ft{font-size:13px;line-height:1.85;color:var(--ink-soft)}
+  .focus .ft b{color:#5e4470}
+  .focus .step{margin-top:11px;padding-top:11px;border-top:1px dashed #d8cee0;font-size:12.5px;line-height:1.8;color:var(--ink-soft)}
+  .focus .step .lb{font-size:10px;font-weight:700;letter-spacing:.08em;color:#7d5a8c;display:block;margin-bottom:3px}
+  /* mistakes (student tone) */
+  .ms-group{margin-top:6px}
+  .ms-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line-soft)}
+  .ms-row:first-child{border-top:0}
+  .ms-row .ic{width:24px;height:24px;border-radius:7px;flex:0 0 auto;display:grid;place-items:center}
+  .ms-row .ic.done{background:var(--moss-soft);color:var(--moss)}
+  .ms-row .ic.now{background:#f1ecf6;color:#7d5a8c}
+  .ms-row .nm{flex:1;font-size:12.5px}
+  .ms-row .nm small{display:block;color:var(--ink-faint);font-size:10.5px;margin-top:1px}
+  .ms-cap{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-faint);margin:14px 0 2px}
+  .ms-cap:first-child{margin-top:0}
+
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#23332a;color:#eef3e8;border:1px solid #3c5142;font-size:12.5px;padding:13px 18px;border-radius:12px;box-shadow:0 18px 40px -16px #0008;z-index:50;opacity:0;pointer-events:none;transition:.35s}
+  .toast.on{opacity:1}
+</style>
+
+<div class="app">
+  <div class="topnav">
+    <a class="back" href="refine_student.html">‹ アプリへ戻る</a>
+    <div class="brand"><span class="mark">Refine</span><span class="sub">あ な た の 記 録</span></div>
+  </div>
+
+  <div class="shead">
+    <div class="avatar">佐</div>
+    <div class="sid">
+      <div class="nm">佐藤 一輝 さん</div>
+      <div class="meta">
+        <span class="mono">S-2041</span><span>高3</span>
+        <span class="goal-chip" id="goalChip">目標：<b id="goalText">東京大学 理科一類</b> <button class="goal-edit" id="goalEdit" title="志望校を変更">✎</button></span>
+      </div>
+    </div>
+    <div class="skpis" id="skpis"></div>
+  </div>
+
+  <div class="cheer" id="cheer"></div>
+
+  <div class="card">
+    <div class="ch">記述力スコアの推移</div>
+    <div class="csub">問題の難しさに左右されない「書き方の質」です。難しい問題に挑んでも、丁寧に書けていれば伸びていきます。</div>
+    <div id="trend"></div>
+  </div>
+
+  <div class="card">
+    <div class="ch">記述力の3つの力（はじめと今）</div>
+    <div class="csub">あなたの記述が、どの観点でどれだけ伸びたかを表しています。</div>
+    <div id="axes"></div>
+  </div>
+
+  <div class="focus" id="focus"></div>
+
+  <div class="card">
+    <div class="ch">あなたのクセと、その変化</div>
+    <div class="csub">これまでの添削から見えた傾向です。克服できたものと、いま意識したいものに分けています。</div>
+    <div id="mistakes"></div>
+  </div>
+
+  <div class="card">
+    <div class="ch">これまでの添削</div>
+    <div class="csub">タップすると、その回の結果を見返せます。</div>
+    <div id="timeline"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const HISTORY=[
+  {date:"4/12",unit:"二次関数の最大最小",subject:"数I",writing:55,score:7,max:11},
+  {date:"4/26",unit:"複素数平面",subject:"数III",writing:60,score:12,max:20},
+  {date:"5/10",unit:"整数の性質",subject:"数A",writing:64,score:9,max:12},
+  {date:"5/17",unit:"定積分の評価",subject:"数III",writing:67,score:16,max:18},
+  {date:"5/24",unit:"確率漸化式",subject:"数B",writing:66,score:13,max:15},
+  {date:"5/30",unit:"数学的帰納法",subject:"数III",writing:72,score:8,max:11},
+];
+const AXES_FIRST={logic:42,rigor:60,form:48};
+const AXES_NOW={logic:55,rigor:74,form:62};
+const AXLABEL={logic:"論理の明示",rigor:"厳密さ",form:"表現・作法"};
+/* ミス傾向（生徒ナレッジ）。生徒には回数ではなく「克服／意識」で見せる */
+const MISTAKES=[
+  {label:"符号ミス",sub:"移項・展開のとき",status:"fixed"},
+  {label:"計算ミス",sub:"分数の通分など",status:"fixed"},
+  {label:"記述の緩さ",sub:"仮定・結論をことばで明示する",status:"now"},
+  {label:"途中式の省略",sub:"変形の理由を一行添える",status:"now"},
+  {label:"場合分けの漏れ",sub:"境界の条件を見落とさない",status:"now"},
+];
+/* 3軸の最弱点から「いまの課題」と次の一歩を提示 */
+const FOCUS_ADVICE={
+  logic:{name:"論理の明示",say:"「何を仮定したか」「だから何が言えるか」を、式だけでなくことばで書き切ること。",
+    step:"答案の各ブロックの頭に「〜と仮定する」「ゆえに」を一言添えるところから始めましょう。"},
+  rigor:{name:"厳密さ",say:"途中式の飛躍をなくし、なぜその変形ができるのかを省略しないこと。",
+    step:"暗算で飛ばしている1行を、あえて書き出す練習をしてみましょう。"},
+  form:{name:"表現・作法",say:"数学的な記号や必須表現を、減点されない形で正確に使うこと。",
+    step:"模範解答の「言い回し」を1つずつ自分の答案に取り入れてみましょう。"},
+};
+
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),3200);}
+
+function renderKpis(){
+  const n=HISTORY.length, avgW=Math.round(HISTORY.reduce((a,h)=>a+h.writing,0)/n);
+  const wFirst=HISTORY[0].writing, wNow=HISTORY[n-1].writing, wDelta=wNow-wFirst;
+  $("#skpis").innerHTML=`
+    <div class="skpi"><div class="v indigo">${n}<small> 回</small></div><div class="l">提出した回数</div></div>
+    <div class="skpi"><div class="v">${wNow}</div><div class="l">いまの記述力</div><div class="d ${wDelta>=0?'up':'down'}">${wDelta>=0?'▲':'▼'} はじめから ${wDelta>=0?'+':''}${wDelta}</div></div>
+    <div class="skpi"><div class="v">${avgW}</div><div class="l">平均の記述力</div></div>`;
+  $("#cheer").innerHTML=`この約1.5ヶ月で、記述力が <b>+${wDelta}</b> 伸びています。とくに「厳密さ」と「表現・作法」が大きく成長しました。この調子で、自分の考えを丁寧に書き切る力を磨いていきましょう。`;
+}
+function renderTrend(){
+  const hist=HISTORY.map(h=>h.writing), labels=HISTORY.map(h=>h.date);
+  const W=560,H=190,padX=34,padTop=26,padBot=30,dmin=40,dmax=100,goal=80;
+  const x=i=>padX+i*(W-padX*2)/(hist.length-1);
+  const y=v=>padTop+(1-(Math.max(dmin,Math.min(dmax,v))-dmin)/(dmax-dmin))*(H-padTop-padBot);
+  const pts=hist.map((v,i)=>x(i)+","+y(v)).join(" ");
+  const area=`${x(0)},${y(dmin)} ${pts} ${x(hist.length-1)},${y(dmin)}`;
+  const dots=hist.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===hist.length-1?5:3.5}" fill="${i===hist.length-1?'#c4402a':'#d98a3a'}"/>`).join("");
+  const vals=hist.map((v,i)=>`<text x="${x(i)}" y="${y(v)-10}" font-size="10" font-weight="700" fill="${i===hist.length-1?'#c4402a':'#8a8475'}" text-anchor="middle">${v}</text>`).join("");
+  const xl=labels.map((l,i)=>`<text x="${x(i)}" y="${H-9}" font-size="9.5" fill="#8a8475" text-anchor="middle">${l}</text>`).join("");
+  $("#trend").innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%">
+    <defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4402a" stop-opacity=".16"/><stop offset="1" stop-color="#c4402a" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${padX}" y1="${y(goal)}" x2="${W-padX}" y2="${y(goal)}" stroke="#5b6e44" stroke-dasharray="4 3" stroke-width="1"/>
+    <text x="${padX}" y="${y(goal)-5}" font-size="9" fill="#5b6e44">目安 ${goal}</text>
+    <polygon points="${area}" fill="url(#ar)"/>
+    <polyline points="${pts}" fill="none" stroke="#c4402a" stroke-width="2.4" stroke-linejoin="round"/>
+    ${dots}${vals}${xl}</svg>`;
+}
+function renderAxes(){
+  $("#axes").innerHTML=Object.keys(AXLABEL).map(k=>{
+    const now=AXES_NOW[k], d=now-AXES_FIRST[k];
+    return `<div class="axis"><span class="nm">${AXLABEL[k]}</span>
+      <span class="tr"><span class="fl" style="width:${now}%"></span></span>
+      <span class="v">${now}</span><span class="dl ${d>=0?'up':'down'}">${d>=0?'+':''}${d}</span></div>`;
+  }).join("");
+}
+function renderTimeline(){
+  const rows=[...HISTORY].reverse();
+  $("#timeline").innerHTML=rows.map(h=>
+    `<div class="tl"><span class="date">${h.date}</span>
+      <span class="unit">${h.unit}<small>${h.subject}</small></span>
+      <span class="w">${h.writing}<small>記述力</small></span></div>`).join("");
+  $("#timeline").querySelectorAll(".tl").forEach((el,i)=>el.onclick=()=>toast(rows[i].date+"「"+rows[i].unit+"」の結果を表示します。"));
+}
+
+/* 志望校の編集・永続化（自分でいつでも変更できる） */
+const GKEY="refine_goal_S-2041";
+async function loadGoal(){try{const r=await window.storage.get(GKEY);return r&&r.value?r.value:null;}catch(e){return null;}}
+async function saveGoal(v){try{await window.storage.set(GKEY,v);}catch(e){}}
+function showGoal(v){$("#goalChip").innerHTML=`目標：<b id="goalText">${v}</b> <button class="goal-edit" id="goalEdit" title="志望校を変更">✎</button>`;$("#goalEdit").onclick=startGoalEdit;}
+function startGoalEdit(){
+  const cur=$("#goalText").textContent;
+  $("#goalChip").innerHTML=`目標：<input class="goal-input" id="goalInput"> <button class="goal-save" id="goalSaveBtn">保存</button>`;
+  const inp=$("#goalInput");inp.value=cur;inp.focus();inp.select();
+  const commit=async()=>{const v=inp.value.trim()||cur;await saveGoal(v);showGoal(v);toast("志望校を「"+v+"」に変更しました。");};
+  $("#goalSaveBtn").onclick=commit;inp.addEventListener("keydown",e=>{if(e.key==="Enter")commit();});
+}
+$("#goalEdit").onclick=startGoalEdit;
+(async()=>{const g=await loadGoal();if(g)showGoal(g);})();
+
+function renderFocus(){
+  // 最も伸びしろのある（値が最小の）軸を課題に
+  const weakest=Object.keys(AXES_NOW).reduce((a,b)=>AXES_NOW[a]<=AXES_NOW[b]?a:b);
+  const f=FOCUS_ADVICE[weakest];
+  $("#focus").innerHTML=`
+    <div class="fh">★ いまの課題：${f.name}</div>
+    <div class="ft">記述力をさらに上げる鍵は <b>${f.name}</b> です。${f.say}</div>
+    <div class="step"><span class="lb">NEXT STEP</span>${f.step}</div>`;
+}
+function renderMistakes(){
+  const done=MISTAKES.filter(m=>m.status==="fixed"), now=MISTAKES.filter(m=>m.status!=="fixed");
+  const check=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>`;
+  const dot=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/></svg>`;
+  let html="";
+  if(done.length){html+=`<div class="ms-cap">克服できたこと</div>`+done.map(m=>
+    `<div class="ms-row"><span class="ic done">${check}</span><span class="nm">${m.label}<small>${m.sub}</small></span></div>`).join("");}
+  if(now.length){html+=`<div class="ms-cap">いま意識すること</div>`+now.map(m=>
+    `<div class="ms-row"><span class="ic now">${dot}</span><span class="nm">${m.label}<small>${m.sub}</small></span></div>`).join("");}
+  $("#mistakes").innerHTML=html;
+}
+
+renderKpis();renderTrend();renderAxes();renderFocus();renderMistakes();renderTimeline();
+</script>

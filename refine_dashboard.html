@@ -1,0 +1,356 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refine — 管理ダッシュボード（提出キュー）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4efe3;--paper-2:#faf6ec;--ink:#23211c;--ink-soft:#5b564b;--ink-faint:#8a8475;
+    --line:#ddd4c0;--line-soft:#e8e0cf;--shu:#c4402a;--shu-soft:#e8d3cb;--indigo:#2c3a52;--indigo-soft:#e4eaf2;
+    --moss:#5b6e44;--moss-soft:#dfe6d2;--amber:#b3791f;--amber-soft:#f6ead0;
+    --shadow:0 1px 0 #fff8,0 18px 40px -24px #23211c55;--mono:"SFMono-Regular",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:radial-gradient(120% 70% at 92% -10%,#fbf8f0 0%,transparent 55%),
+      repeating-linear-gradient(0deg,#00000003 0 1px,transparent 1px 4px),var(--paper);
+    color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;
+  }
+  .app{max-width:1120px;margin:0 auto;padding:22px 26px 60px}
+
+  /* header */
+  header{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand .mark{font-family:"Shippori Mincho",serif;font-weight:800;font-size:27px;letter-spacing:.03em;position:relative}
+  .brand .mark::after{content:"";position:absolute;right:-11px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--shu);box-shadow:0 0 0 3px #c4402a22}
+  .brand .sub{font-size:11px;color:var(--ink-faint);letter-spacing:.2em}
+  .spacer{flex:1}
+  .whoami{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-soft)}
+  .whoami .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:"Shippori Mincho",serif;font-weight:700;color:#fff;background:linear-gradient(var(--indigo),#222d40);font-size:14px}
+  .whoami b{color:var(--ink)}
+
+  /* kpi */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  .kpi{background:var(--paper-2);border:1px solid var(--line);border-radius:15px;padding:16px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi .lbl{font-size:11px;color:var(--ink-faint);font-weight:700;letter-spacing:.06em;display:flex;align-items:center;gap:7px}
+  .kpi .lbl .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center}
+  .kpi .num{font-family:"Shippori Mincho",serif;font-weight:800;font-size:31px;line-height:1.1;margin-top:9px}
+  .kpi .num span{font-size:14px;color:var(--ink-faint);font-weight:700;font-family:"Zen Kaku Gothic New"}
+  .kpi .foot{font-size:10.5px;color:var(--ink-faint);margin-top:5px}
+  .kpi.flag .num{color:var(--shu)}
+  .kpi .ic.a{background:var(--shu-soft);color:var(--shu)}
+  .kpi .ic.b{background:var(--moss-soft);color:var(--moss)}
+  .kpi .ic.c{background:var(--indigo-soft);color:var(--indigo)}
+  .kpi .ic.d{background:var(--amber-soft);color:var(--amber)}
+
+  /* toolbar */
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;background:#fff8ec;border:1px solid var(--line);border-radius:11px;padding:4px}
+  .tab{font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:8px;cursor:pointer;color:var(--ink-soft);border:0;background:none;font-family:inherit;display:flex;align-items:center;gap:6px}
+  .tab.on{background:var(--ink);color:#fbf7ef}
+  .tab .cnt{font-size:10.5px;background:#0000001a;border-radius:999px;padding:1px 7px}
+  .tab.on .cnt{background:#ffffff2e}
+  .receive{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--indigo);background:var(--indigo-soft);border:1px solid #cdd7e4;border-radius:10px;padding:9px 14px;cursor:pointer;display:flex;align-items:center;gap:7px}
+  .receive:hover{filter:brightness(.98)}
+
+  /* table */
+  .panel{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{font-size:10.5px;letter-spacing:.08em;color:var(--ink-faint);font-weight:700;text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);background:#f7f1e4}
+  tbody td{padding:13px 16px;border-bottom:1px solid var(--line-soft);vertical-align:middle;font-size:13px}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:#fffaf0}
+  tr.flash{animation:flash 1.4s ease-out}
+  @keyframes flash{0%{background:#fff2cf}100%{background:transparent}}
+
+  .stu{display:flex;align-items:center;gap:11px}
+  .stu .av{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-weight:700;color:#fff;font-size:12.5px}
+  .stu .nm{font-weight:700}
+  .stu .nm-link{color:inherit;text-decoration:none;cursor:pointer;display:inline-block;border-bottom:1px solid transparent;transition:border-color .15s,color .15s}
+  .stu .nm-link:hover{color:var(--indigo);border-bottom-color:var(--indigo)}
+  .stu .nm-link small{border:0}
+  .stu .nm small{display:block;color:var(--ink-faint);font-size:10.5px;font-weight:400;margin-top:1px}
+  .prob{line-height:1.4}
+  .prob .u{font-weight:700}
+  .prob small{display:block;color:var(--ink-faint);font-size:10.5px}
+  .rush-chip{display:inline-block;margin-top:5px;font-size:9.5px;font-weight:700;color:var(--amber);background:var(--amber-soft);border:1px solid #e6c98c;border-radius:999px;padding:2px 8px;cursor:default}
+  .lv{font-size:11px;font-weight:700;color:var(--indigo);background:var(--indigo-soft);border-radius:6px;padding:3px 8px;white-space:nowrap}
+  .when{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .pred{font-family:"Shippori Mincho",serif;font-weight:800;font-size:17px;color:var(--shu);font-variant-numeric:tabular-nums}
+  .pred span{font-size:11px;color:var(--ink-faint);font-weight:400;font-family:"Zen Kaku Gothic New"}
+  .pred.none{font-family:"Zen Kaku Gothic New";font-size:12px;color:var(--ink-faint);font-weight:400}
+
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+  .badge .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .b-unproc{color:var(--amber);background:var(--amber-soft)}
+  .b-draft{color:var(--indigo);background:var(--indigo-soft)}
+  .b-review{color:var(--shu);background:var(--shu-soft)}
+  .b-returned{color:var(--moss);background:var(--moss-soft)}
+
+  .act{font-family:"Shippori Mincho",serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;color:#fff;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;box-shadow:inset 0 1px 0 #fff3}
+  .act.proc{background:linear-gradient(var(--indigo),#222d40)}
+  .act.edit{background:linear-gradient(#cf4b32,#b3381f)}
+  .act.ret{background:linear-gradient(#6a8050,#566a40)}
+  .act.view{background:#efe8d6;color:var(--ink-soft);box-shadow:none;border:1px solid var(--line)}
+  .act:hover{filter:brightness(1.06)}
+  .act.busy{opacity:.7;pointer-events:none}
+  .act .spin{width:12px;height:12px;border-radius:50%;border:2px solid #ffffff66;border-top-color:#fff;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .empty{padding:50px;text-align:center;color:var(--ink-faint);font-size:13px}
+  .footnote{font-size:10.5px;color:var(--ink-faint);margin-top:16px;line-height:1.7}
+
+  .toast-wrap{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:9px;align-items:center}
+  .toast{max-width:480px;font-size:12.5px;line-height:1.55;padding:12px 16px;border-radius:12px;box-shadow:0 18px 40px -16px #0008;background:#23332a;color:#eef3e8;border:1px solid #3c5142;animation:pop .35s;display:flex;gap:10px;align-items:flex-start}
+  .toast.indigo{background:#222d40;border-color:#3a4761}
+  .toast b{font-weight:700}
+  @keyframes pop{from{opacity:0;transform:translateY(-8px)}to{opacity:1}}
+
+  @media (max-width:880px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .when,thead th.cwhen{display:none}.when{display:none}
+    td.cwhen,th.cwhen{display:none}
+  }
+  .approval{background:var(--paper-2);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:22px}
+  .approval.hide{display:none}
+  .ap-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .ap-ttl{font-family:"Shippori Mincho",serif;font-weight:700;font-size:15px}
+  .ap-cnt{font-size:11px;font-weight:700;color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:2px 9px}
+  .ap-sub{font-size:10.5px;color:var(--ink-faint);margin-bottom:12px;line-height:1.6}
+  .ap-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+  .ap-row:first-of-type{border-top:0}
+  .ap-row .av{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px;background:var(--amber)}
+  .ap-info{flex:1;min-width:160px}
+  .ap-info .nm{font-weight:700;font-size:13px}
+  .ap-info .gl{font-size:11.5px;color:var(--ink-soft);margin-top:1px}
+  .ap-info .mono{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+  .ap-when{font-size:11px;color:var(--ink-faint)}
+  .ap-btns{display:flex;gap:7px;flex:0 0 auto}
+  .ap-ok,.ap-no{font-family:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid transparent}
+  .ap-ok{color:#fff;background:linear-gradient(#6a8050,#566a40);box-shadow:inset 0 1px 0 #fff3}
+  .ap-no{color:var(--ink-soft);background:#fff;border-color:var(--line)}
+  .ap-ok:hover{filter:brightness(1.06)}.ap-no:hover{border-color:var(--shu);color:var(--shu)}
+  .ap-empty{font-size:12px;color:var(--ink-faint);padding:6px 0}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand"><span class="mark">Refine</span><span class="sub">A D M I N　D A S H B O A R D</span></div>
+    <div class="spacer"></div>
+    <div class="whoami"><span class="av">野</span><span>添削担当：<b>野坂 涼太</b></span></div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="approval" id="approvalWrap">
+    <div class="ap-head"><span class="ap-ttl">登録申請（承認待ち）</span><span class="ap-cnt" id="apCnt">0</span></div>
+    <div class="ap-sub">承認すると、その生徒はログインして答案を提出できるようになります。すべての生徒登録は承認制です。</div>
+    <div id="apList"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="spacer"></div>
+    <button class="receive" id="receive">＋ デモ：新規提出を受信</button>
+  </div>
+
+  <div class="panel">
+    <table>
+      <thead><tr>
+        <th>生徒</th><th>問題</th><th>志望</th><th class="cwhen">提出</th><th>AI予想点</th><th>ステータス</th><th style="text-align:right">アクション</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="footnote" id="foot"></div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+
+/* ---- DBスキーマに写せる提出データ ---- */
+const AVATARS={};const PALETTE=["#c4402a","#2c3a52","#5b6e44","#b3791f","#7d5a8c","#3f7d7a"];
+function avColor(key){if(!AVATARS[key])AVATARS[key]=PALETTE[Object.keys(AVATARS).length%PALETTE.length];return AVATARS[key];}
+
+let SUB=[
+  {id:"S-2041",name:"佐藤 一輝",grade:"高3",subject:"数III",unit:"数学的帰納法",level:"東大・京大",mins:5,status:"unproc",pred:null,max:11,rush:true},
+  {id:"S-2039",name:"田中 莉子",grade:"高3",subject:"数III",unit:"複素数平面",level:"国公立医学部",mins:18,status:"draft",pred:14,max:20,rush:false},
+  {id:"S-2037",name:"鈴木 颯",grade:"高3",subject:"数II",unit:"微分・接線",level:"難関国公立",mins:33,status:"review",pred:12,max:15,rush:true},
+  {id:"S-2036",name:"高橋 美羽",grade:"高3",subject:"数A",unit:"整数の性質",level:"東大・京大",mins:52,status:"unproc",pred:null,max:12,rush:false},
+  {id:"S-2034",name:"伊藤 蓮",grade:"高3",subject:"数III",unit:"定積分の評価",level:"東大・京大",mins:74,status:"draft",pred:16,max:18,rush:true},
+  {id:"S-2031",name:"渡辺 結菜",grade:"高3",subject:"数B",unit:"数列の和",level:"難関国公立",mins:96,status:"returned",pred:13,max:14,rush:false},
+  {id:"S-2028",name:"中村 大和",grade:"高3",subject:"数II",unit:"軌跡と領域",level:"共通テスト",mins:130,status:"returned",pred:9,max:10,rush:true},
+];
+
+const STATUS={
+  unproc:{label:"未処理",cls:"b-unproc"},
+  draft:{label:"AIドラフト済",cls:"b-draft"},
+  review:{label:"レビュー中",cls:"b-review"},
+  returned:{label:"返却済",cls:"b-returned"},
+};
+const TABS=[{k:"all",label:"すべて"},{k:"unproc",label:"未処理"},{k:"draft",label:"AIドラフト済"},{k:"review",label:"レビュー中"},{k:"returned",label:"返却済"}];
+let filter="all";
+
+/* ---- helpers ---- */
+function when(m){if(m<60)return m+"分前";const h=Math.floor(m/60);return h+"時間"+(m%60?(m%60+"分"):"")+"前";}
+function toast(html,kind="ok",ms=4200){const t=document.createElement("div");t.className="toast "+(kind==="indigo"?"indigo":"");
+  const ic=kind==="indigo"?'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9db4e0" stroke-width="2.4"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg>'
+    :'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ccf86" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>';
+  t.innerHTML=ic+"<div>"+html+"</div>";$("#toasts").appendChild(t);
+  setTimeout(()=>{t.style.transition="opacity .4s";t.style.opacity=0;setTimeout(()=>t.remove(),400);},ms);}
+
+/* ---- KPI ---- */
+let returnedToday=2, tokensM=1.18;
+function renderKPI(){
+  const unproc=SUB.filter(s=>s.status==="unproc").length;
+  const inflight=SUB.filter(s=>s.status==="draft"||s.status==="review").length;
+  const cost=Math.round(tokensM*1000*0.36); // 仮単価 ¥0.36/1k tok
+  $("#kpis").innerHTML=`
+   <div class="kpi ${unproc?'flag':''}">
+     <div class="lbl"><span class="ic a">📥</span>未処理の提出</div>
+     <div class="num">${unproc}<span> 件</span></div>
+     <div class="foot">処理待ち（要 AI一次処理）</div></div>
+   <div class="kpi">
+     <div class="lbl"><span class="ic b">✓</span>本日の返却完了</div>
+     <div class="num">${returnedToday}<span> 件</span></div>
+     <div class="foot">進行中 ${inflight} 件</div></div>
+   <div class="kpi">
+     <div class="lbl"><span class="ic c">⏱</span>平均 確定までの時間</div>
+     <div class="num">6<span>分12秒</span></div>
+     <div class="foot">従来の模試返却（約1ヶ月）比</div></div>
+   <div class="kpi">
+     <div class="lbl"><span class="ic d">◎</span>本日のトークン消費</div>
+     <div class="num">${tokensM.toFixed(2)}<span> M tok</span></div>
+     <div class="foot">推定コスト 約 ¥${cost.toLocaleString()}（β計測）</div></div>`;
+}
+
+/* ---- tabs ---- */
+function renderTabs(){
+  $("#tabs").innerHTML=TABS.map(t=>{
+    const c=t.k==="all"?SUB.length:SUB.filter(s=>s.status===t.k).length;
+    return `<button class="tab ${filter===t.k?'on':''}" data-k="${t.k}">${t.label}<span class="cnt">${c}</span></button>`;
+  }).join("");
+  document.querySelectorAll("#tabs .tab").forEach(b=>b.onclick=()=>{filter=b.dataset.k;renderAll();});
+}
+
+/* ---- rows ---- */
+function actionFor(s){
+  if(s.status==="unproc")return `<button class="act proc" data-id="${s.id}" data-do="proc"><span class="i">⚡</span>AI一次処理</button>`;
+  if(s.status==="draft")return `<button class="act edit" data-id="${s.id}" data-do="edit">添削する →</button>`;
+  if(s.status==="review")return `<button class="act ret" data-id="${s.id}" data-do="ret">承認して返却</button>`;
+  return `<button class="act view" data-id="${s.id}" data-do="view">結果を見る</button>`;
+}
+function renderRows(flashId){
+  const list=SUB.filter(s=>filter==="all"||s.status===filter);
+  const tb=$("#rows");
+  if(!list.length){tb.innerHTML=`<tr><td colspan="7"><div class="empty">該当する提出はありません。</div></td></tr>`;return;}
+  tb.innerHTML=list.map(s=>{
+    const ini=s.name.replace(/\s/g,"").slice(0,1);
+    const st=STATUS[s.status];
+    const pred=s.pred==null?`<span class="pred none">— 未採点</span>`:`<span class="pred">${s.pred}<span> / ${s.max}</span></span>`;
+    return `<tr data-id="${s.id}" class="${s.id===flashId?'flash':''}">
+      <td><div class="stu"><span class="av" style="background:${avColor(s.id)}">${ini}</span><a class="nm nm-link" href="refine_karte.html" target="_blank" title="カルテを開く">${s.name}<small>${s.grade}・${s.id}</small></a></div></td>
+      <td><div class="prob"><span class="u">${s.unit}</span><small>${s.subject}</small>${s.rush?`<span class="rush-chip" title="生徒が速報（確認前）を受け取り済み。確定版の返却が必要です">⚡ 速報申請済</span>`:""}</div></td>
+      <td><span class="lv">${s.level}</span></td>
+      <td class="cwhen"><span class="when">${when(s.mins)}</span></td>
+      <td>${pred}</td>
+      <td><span class="badge ${st.cls}"><span class="d"></span>${st.label}</span></td>
+      <td style="text-align:right">${actionFor(s)}</td>
+    </tr>`;
+  }).join("");
+  document.querySelectorAll("#rows .act").forEach(b=>b.onclick=()=>doAction(b.dataset.id,b.dataset.do,b));
+}
+
+function renderAll(flashId){renderKPI();renderTabs();renderRows(flashId);
+  $("#foot").innerHTML="提出データは生徒アプリからのプッシュで未処理キューに入り（フェーズ1）、AI一次処理→3カラムエディタでの確認→返却（フェーズ2〜4）と進みます。各行は将来の提出トランザクションDBの1レコードに対応します。";}
+
+/* ---- actions：4フェーズの進行 ---- */
+function find(id){return SUB.find(s=>s.id===id);}
+function doAction(id,act,btn){
+  const s=find(id);if(!s)return;
+  if(act==="proc"){
+    btn.classList.add("busy");btn.innerHTML='<span class="spin"></span>解析中';
+    tokensM+=0.06;
+    setTimeout(()=>{
+      s.status="draft";s.pred=Math.max(0,Math.round(s.max*(0.6+Math.random()*0.3)));
+      renderAll(id);
+      toast(`<b>${s.name}さんの答案をAIが一次処理しました</b><br>採点・講評・記述案・類題のドラフトを生成。3カラムエディタで確認できます。`,"indigo",4600);
+    },1200);
+    return;
+  }
+  if(act==="edit"){
+    s.status="review";renderAll(id);
+    toast(`<b>3カラムエディタを開きます</b><br>${s.name}さん／${s.unit}。左に答案、中央にAIドラフト、右に実機プレビュー。`,"indigo",4200);
+    return;
+  }
+  if(act==="ret"){
+    s.status="returned";returnedToday++;renderAll(id);
+    toast(`<b>添削を確定し、${s.name}さんへ返却しました</b><br>プッシュ通知を送信／生徒・システム・採点ナレッジを更新（速報→確定の差分を蓄積）。1サイクル完了。`,"ok",5000);
+    return;
+  }
+  if(act==="view"){toast(`${s.name}さんの返却済み添削（${s.unit}）を表示します。`,"ok",3000);}
+}
+
+/* ---- 新規提出の受信（生徒→キューの接続をデモ） ---- */
+const INCOMING=[
+  {name:"小林 陽菜",subject:"数III",unit:"極限と連続",level:"難関国公立",max:14},
+  {name:"加藤 悠真",subject:"数II",unit:"対数関数",level:"共通テスト",max:10},
+  {name:"吉田 さくら",subject:"数A",unit:"場合の数",level:"東大・京大",max:12},
+];
+let inc=0,nextId=2042;
+$("#receive").onclick=()=>{
+  const t=INCOMING[inc%INCOMING.length];inc++;
+  const id="S-"+(nextId++);
+  const rush=inc%2===1;
+  SUB.unshift({id,name:t.name,grade:"高3",subject:t.subject,unit:t.unit,level:t.level,mins:0,status:"unproc",pred:null,max:t.max,rush});
+  if(filter!=="all"&&filter!=="unproc")filter="unproc";
+  renderAll(id);
+  toast(`<b>${t.name}さんが答案を提出しました</b><br>${t.unit}（${t.subject}）。未処理キューに追加されました。${rush?"<br>⚡ この生徒は速報を受け取り済みです（確定版の返却が必要）。":""}`,"ok",4600);
+};
+
+renderAll();
+
+/* ---- 登録申請の承認（永続化） ---- */
+const PKEY="refine_pending";
+const PSEED=[
+  {id:"S-2051",name:"小林 陽菜",goal:"早稲田大学 政治経済学部",when:"12分前"},
+  {id:"S-2052",name:"加藤 悠真",goal:"名古屋大学 工学部",when:"1時間前"},
+  {id:"S-2053",name:"吉田 さくら",goal:"東京大学 文科三類",when:"3時間前"},
+];
+async function loadPending(){try{const r=await window.storage.get(PKEY);return r&&r.value?JSON.parse(r.value):null;}catch(e){return null;}}
+async function savePending(list){try{await window.storage.set(PKEY,JSON.stringify(list));}catch(e){}}
+let PENDING=[];
+async function initPending(){PENDING=await loadPending();if(!PENDING){PENDING=PSEED.slice();await savePending(PENDING);}renderPending();}
+function renderPending(){
+  $("#apCnt").textContent=PENDING.length;
+  const box=$("#apList");
+  if(!PENDING.length){box.innerHTML=`<div class="ap-empty">承認待ちの申請はありません。</div>`;return;}
+  box.innerHTML=PENDING.map(p=>{
+    const ini=p.name.replace(/\s/g,"").slice(0,1);
+    return `<div class="ap-row" data-id="${p.id}">
+      <span class="av">${ini}</span>
+      <div class="ap-info"><div class="nm">${p.name} <span class="mono">${p.id}</span></div><div class="gl">志望：${p.goal}</div></div>
+      <span class="ap-when">${p.when}</span>
+      <div class="ap-btns"><button class="ap-ok" data-a="ok">承認</button><button class="ap-no" data-a="no">却下</button></div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".ap-row").forEach(row=>{
+    const id=row.dataset.id;
+    row.querySelector(".ap-ok").onclick=()=>decide(id,true);
+    row.querySelector(".ap-no").onclick=()=>decide(id,false);
+  });
+}
+async function decide(id,ok){
+  const p=PENDING.find(x=>x.id===id);if(!p)return;
+  PENDING=PENDING.filter(x=>x.id!==id);await savePending(PENDING);renderPending();
+  if(ok)toast(`<b>${p.name}さん（${p.id}）を承認しました</b><br>ログインが可能になり、答案を提出できます。生徒カルテが作成されました。`,"ok",5000);
+  else toast(`${p.name}さん（${p.id}）の申請を却下しました。`,"indigo",3600);
+}
+initPending();
+</script>

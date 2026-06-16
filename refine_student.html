@@ -1,0 +1,1107 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refine — 生徒アプリ（AI採点プロトタイプ）</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4efe3;--paper-2:#faf6ec;--ink:#23211c;--ink-soft:#5b564b;--ink-faint:#8a8475;
+    --line:#ddd4c0;--line-soft:#e8e0cf;--shu:#c4402a;--shu-soft:#e8d3cb;--indigo:#2c3a52;
+    --moss:#5b6e44;--moss-soft:#dfe6d2;--amber:#b3791f;
+    --shadow:0 1px 0 #fff8,0 18px 40px -24px #23211c55;
+    --mono:"SFMono-Regular",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:radial-gradient(120% 80% at 90% -10%,#fbf8f0 0%,transparent 55%),
+      repeating-linear-gradient(0deg,#00000003 0 1px,transparent 1px 4px),var(--paper);
+    color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;
+  }
+  .wrap{display:flex;gap:34px;align-items:flex-start;justify-content:center;padding:30px 22px 60px;flex-wrap:wrap}
+
+  /* ---- side rail ---- */
+  .rail{width:300px;flex:0 0 auto;padding-top:14px}
+  .brand{display:flex;align-items:baseline;gap:9px;margin-bottom:6px}
+  .brand .mark{font-family:"Shippori Mincho",serif;font-weight:800;font-size:30px;letter-spacing:.03em;position:relative}
+  .brand .mark::after{content:"";position:absolute;right:-12px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--shu);box-shadow:0 0 0 3px #c4402a22}
+  .brand .sub{font-size:11px;color:var(--ink-faint);letter-spacing:.18em}
+  .tagline{font-family:"Shippori Mincho",serif;font-size:14px;color:var(--ink-soft);margin:14px 0 22px;line-height:1.7}
+  .api-chip{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--indigo);background:#e4eaf2;border:1px solid #cdd7e4;border-radius:999px;padding:5px 11px;margin-bottom:24px}
+  .api-chip .d{width:7px;height:7px;border-radius:50%;background:#4a78c9;box-shadow:0 0 7px #4a78c9}
+  .steps{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+  .steps li{position:relative;padding:11px 0 11px 22px;font-size:13px;color:var(--ink-faint);transition:.3s}
+  .steps li::before{content:"";position:absolute;left:-7px;top:15px;width:11px;height:11px;border-radius:50%;background:var(--paper);border:2px solid var(--line)}
+  .steps li.on{color:var(--ink);font-weight:700}
+  .steps li.on::before{background:var(--shu);border-color:var(--shu);box-shadow:0 0 0 4px #c4402a22}
+  .steps li.done{color:var(--ink-soft)}
+  .steps li.done::before{background:var(--moss);border-color:var(--moss)}
+  .steps li small{display:block;font-size:10.5px;font-weight:400;color:var(--ink-faint);margin-top:2px}
+  .railnote{font-size:10.5px;color:var(--ink-faint);line-height:1.7;margin-top:24px;padding-top:16px;border-top:1px dashed var(--line)}
+
+  /* ---- device ---- */
+  .device{width:340px;flex:0 0 auto;background:#1b1a17;border-radius:40px;padding:12px;
+    box-shadow:0 36px 70px -30px #000b,inset 0 0 0 2px #3a382f;position:relative}
+  .notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:104px;height:22px;background:#1b1a17;border-radius:0 0 15px 15px;z-index:6}
+  .screen{background:#fbf7ef;border-radius:30px;height:680px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .scr-top{flex:0 0 auto;padding:28px 18px 12px;border-bottom:1px solid var(--line-soft);background:linear-gradient(#fbf7ef,#fbf7efe6)}
+  .scr-top .r1{display:flex;align-items:center;justify-content:space-between}
+  .scr-top .logo{font-family:"Shippori Mincho",serif;font-weight:800;font-size:18px}
+  .scr-top .logo i{color:var(--shu);font-style:normal}
+  .scr-top .who{font-size:10.5px;color:var(--ink-faint)}
+  .scr-scroll{flex:1;overflow:auto;padding:16px 18px 26px}
+  .scr-scroll::-webkit-scrollbar{width:0}
+  .pane{display:none;animation:fade .4s}
+  .pane.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+
+  h3.title{font-family:"Shippori Mincho",serif;font-size:18px;margin:2px 0 4px}
+  .lead{font-size:12px;color:var(--ink-soft);line-height:1.7;margin-bottom:16px}
+
+  .uptile{display:block;border-radius:14px;padding:16px;text-align:center;cursor:pointer;background:#fff;margin-bottom:12px;transition:background .2s;position:relative;overflow:hidden}
+  .uptile .dash{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+  .uptile .dash rect{x:1.5px;y:1.5px;width:calc(100% - 3px);height:calc(100% - 3px);rx:13px;ry:13px;fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:7 6;transition:stroke .2s}
+  .uptile:hover{background:#fffaf2}
+  .uptile:hover .dash rect{stroke:var(--shu)}
+  .uptile .ic{font-size:22px;position:relative}
+  .uptile .lbl{font-size:12.5px;font-weight:700;margin-top:5px;position:relative}
+  .uptile .meta{font-size:10.5px;color:var(--ink-faint);margin-top:3px;position:relative}
+  .uptile.has{background:#f6faf0}
+  .uptile.has .dash rect{stroke:var(--moss);stroke-dasharray:0}
+  .uptile img{max-height:120px;max-width:100%;border-radius:8px;margin-top:8px;position:relative}
+  .uptile input{display:none}
+  .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:-4px 0 12px}
+  .thumbs:empty{margin:0}
+  .thumb{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .pg{position:absolute;left:4px;bottom:4px;font-size:9.5px;font-weight:700;color:#fff;background:#0008;border-radius:5px;padding:1px 6px}
+  .thumb .rm{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;border:0;background:#ffffffe6;color:var(--shu);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px #0004;padding:0}
+  .thumb .rm svg{width:11px;height:11px}
+
+  .btn{width:100%;font-family:"Shippori Mincho",serif;font-weight:700;font-size:15px;letter-spacing:.06em;color:#fff;
+    background:linear-gradient(#cf4b32,#b3381f);border:0;border-radius:13px;padding:14px;cursor:pointer;
+    box-shadow:0 12px 24px -12px #b3381f,inset 0 1px 0 #fff4;margin-top:6px}
+  .btn:disabled{background:#cbbfa8;box-shadow:none;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--ink-soft);border:1px solid var(--line);box-shadow:none;font-size:13px;padding:11px}
+  .sample-link{display:block;text-align:center;font-size:11.5px;color:var(--indigo);margin-top:12px;cursor:pointer;text-decoration:underline}
+  /* self-assessment */
+  .self{background:#fffaf2;border:1px solid var(--line-soft);border-radius:13px;padding:14px;margin-bottom:14px}
+  .self-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+  .self-lbl{font-size:12.5px;font-weight:700;color:var(--ink)}
+  .self-val{font-family:"Shippori Mincho",serif;font-weight:800;font-size:15px;color:var(--ink-faint)}
+  .self-val b{font-size:26px;color:var(--shu)}
+  .self-range{-webkit-appearance:none;appearance:none;width:100%;height:7px;border-radius:7px;background:linear-gradient(90deg,var(--shu) 0%,var(--shu) 70%,#eee3cf 70%);outline:none;margin:2px 0 4px}
+  .self-range::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--shu);cursor:pointer;box-shadow:0 2px 6px #0003}
+  .self-range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--shu);cursor:pointer}
+  .self-hint{font-size:10.5px;color:var(--ink-faint);line-height:1.6;margin-top:4px}
+  .self-pts{display:flex;align-items:center;gap:9px;margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+  .self-pts label{font-size:12px;color:var(--ink-soft);font-weight:700;flex:1}
+  .self-pts label small{display:block;font-weight:400;color:var(--ink-faint);font-size:10px;margin-top:1px}
+  .num-input{width:74px;font-family:inherit;font-size:14px;text-align:center;padding:8px;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .num-input:focus{outline:none;border-color:var(--shu);box-shadow:0 0 0 3px #c4402a1f}
+  .self-pts .u{font-size:12px;color:var(--ink-soft)}
+  /* metacognition compare */
+  .meta-cmp{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 4px}
+  .mc-col{text-align:center;flex:1}
+  .mc-num{font-family:"Shippori Mincho",serif;font-weight:800;font-size:30px;line-height:1;color:var(--ink-soft)}
+  .mc-num.shu{color:var(--shu)}
+  .mc-lbl{font-size:10.5px;color:var(--ink-faint);margin-top:5px}
+  .mc-delta{flex:0 0 auto;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;text-align:center;min-width:62px}
+  .mc-delta.over{color:var(--shu);background:var(--shu-soft,#e8d3cb)}
+  .mc-delta.under{color:var(--moss);background:var(--moss-soft)}
+  .mc-delta.align{color:var(--indigo);background:#e4eaf2}
+  .mc-msg{font-size:12px;line-height:1.8;color:var(--ink-soft);margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft)}
+
+  /* compressing / loading */
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:30px}
+  .ring{width:54px;height:54px;border-radius:50%;border:4px solid var(--shu-soft);border-top-color:var(--shu);animation:spin .9s linear infinite;margin-bottom:18px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .center .msg{font-family:"Shippori Mincho",serif;font-size:15px}
+  .center .sub{font-size:11.5px;color:var(--ink-faint);margin-top:8px;line-height:1.6}
+  .compress-stat{font-family:var(--mono);font-size:12px;color:var(--moss);margin-top:14px;background:var(--moss-soft);padding:6px 12px;border-radius:8px}
+
+  /* OCR confirm */
+  .octabs{display:flex;gap:6px;margin-bottom:12px}
+  .octab{flex:1;text-align:center;font-size:12px;font-weight:700;padding:8px;border-radius:9px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink-soft);transition:.15s;position:relative}
+  .octab.on{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+  .octab .warn{position:absolute;top:-5px;right:-5px;width:9px;height:9px;border-radius:50%;background:var(--shu);border:2px solid #fbf7ef;display:none}
+  .octab.todo .warn{display:block}
+  .ocrbox{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;box-shadow:var(--shadow)}
+  .ocr-h{font-size:11px;letter-spacing:.12em;color:var(--ink-faint);font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between}
+  .ocr-read{font-size:13px;line-height:2.05;min-height:80px}
+  .ocr-read.busy{opacity:.4;transition:.2s}
+  .fixbox{background:#fffaf2;border:1px solid var(--line-soft);border-radius:13px;padding:13px;margin-top:12px}
+  .fix-h{font-size:11px;letter-spacing:.1em;color:var(--ink-soft);font-weight:700;margin-bottom:9px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .chip{font-size:11px;color:var(--indigo);background:#eef2f7;border:1px solid #cdd7e4;border-radius:999px;padding:5px 11px;cursor:pointer;transition:.15s}
+  .chip:hover{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+  .fix-input{width:100%;font-family:inherit;font-size:12.5px;line-height:1.6;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;resize:vertical}
+  .fix-input:focus{outline:none;border-color:var(--indigo)}
+
+  /* submitted content (result) */
+  .subm-tabs{display:flex;gap:6px;margin-bottom:10px}
+  .subm-tab{font-size:11px;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:#fbf7ee;color:var(--ink-soft)}
+  .subm-tab.on{background:var(--ink);color:#fbf7ef;border-color:var(--ink)}
+  .rthumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .rthumbs::-webkit-scrollbar{height:0}
+  .rthumb{position:relative;flex:0 0 auto;width:72px;height:96px;border-radius:8px;overflow:hidden;border:1px solid var(--line);cursor:pointer;background:#faf6ec}
+  .rthumb img{width:100%;height:100%;object-fit:cover}
+  .rthumb .pg{position:absolute;left:3px;bottom:3px;font-size:9px;font-weight:700;color:#fff;background:#0008;border-radius:4px;padding:0 5px}
+  .rthumb .zoom{position:absolute;right:3px;top:3px;width:17px;height:17px;border-radius:5px;background:#0006;color:#fff;display:grid;place-items:center}
+  .rthumb .zoom svg{width:10px;height:10px}
+  .subm-empty{font-size:11.5px;color:var(--ink-faint);line-height:1.7;padding:6px 0}
+  .subm-text{margin-top:10px}
+  .subm-text summary{font-size:11.5px;color:var(--indigo);cursor:pointer;font-weight:700}
+  .subm-text .body{font-size:12px;line-height:1.9;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:9px;background:#fbf7ee}
+  .lightbox{position:fixed;inset:0;background:#000000e0;display:none;align-items:center;justify-content:center;z-index:90;padding:20px;flex-direction:column;gap:14px}
+  .lightbox.on{display:flex}
+  .lightbox img{max-width:100%;max-height:78vh;border-radius:10px;box-shadow:0 20px 50px -10px #000}
+  .lightbox .lb-cap{color:#fff;font-size:12px;opacity:.85}
+  .lightbox .lb-close{position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;border:0;background:#ffffff1a;color:#fff;font-size:20px;cursor:pointer}
+
+  /* result */
+  .card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:13px;box-shadow:0 10px 24px -20px #0007}
+  .scorerow{display:flex;align-items:flex-end;gap:6px}
+  .scorerow .big{font-family:"Shippori Mincho",serif;font-weight:800;font-size:38px;color:var(--shu);line-height:.9}
+  .scorerow .sm{font-size:13px;color:var(--ink-faint);padding-bottom:5px}
+  .scorerow .lv{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--indigo);background:#e4eaf2;border-radius:6px;padding:4px 8px;align-self:center}
+  .bar{height:8px;border-radius:8px;background:#eee3cf;margin-top:11px;overflow:hidden}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,#d98a3a,var(--shu));border-radius:8px;transition:width .8s}
+  .blocks{margin-top:12px}
+  .blk{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:6px 0;border-top:1px solid var(--line-soft)}
+  .blk .nm{flex:1}
+  .blk .nm small{display:block;color:var(--ink-faint);font-size:10px}
+  .blk .pt{font-family:var(--mono);font-size:12px;color:var(--shu);font-weight:700}
+  .ch{font-family:"Shippori Mincho",serif;font-weight:700;font-size:13px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+  .ch::before{content:"";width:4px;height:14px;background:var(--shu);border-radius:2px}
+  .crit{font-size:12px;line-height:1.85;color:var(--ink-soft)}
+  .render{font-size:12.5px;line-height:2}
+  .simq{font-size:12px;line-height:1.8}
+  .sima{font-size:10.5px;color:var(--ink-faint);margin-top:7px}
+
+  /* growth */
+  .legend{display:flex;gap:12px;font-size:10px;color:var(--ink-faint);margin-top:8px}
+  .legend i{font-style:normal}
+  .wsub{font-size:11px;color:var(--ink-faint);margin-bottom:13px;line-height:1.6}
+  .axis{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .axis .nm{font-size:11.5px;color:var(--ink-soft);width:86px;flex:0 0 auto;line-height:1.3}
+  .axis .track{flex:1;height:8px;border-radius:8px;background:#eee3cf;overflow:hidden}
+  .axis .fill{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#d98a3a,var(--shu));transition:width .6s}
+  .axis .v{font-family:"Shippori Mincho",serif;font-weight:700;font-size:14px;color:var(--shu);width:30px;text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .wtrend{margin-top:15px;padding-top:13px;border-top:1px solid var(--line-soft)}
+  .wtrend .tl{font-size:10.5px;color:var(--ink-faint);margin-bottom:4px;display:flex;justify-content:space-between}
+  .wcomment{font-size:12px;line-height:1.85;color:var(--ink-soft);margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft)}
+  .checklist{margin-top:4px}
+  .ci{display:flex;align-items:center;gap:9px;font-size:12px;padding:7px 0;border-top:1px solid var(--line-soft)}
+  .ci .tag{font-size:9.5px;font-weight:700;border-radius:999px;padding:3px 8px}
+  .ci .fixed{color:var(--moss);background:var(--moss-soft)}
+  .ci .prog{color:var(--amber);background:#f6ead0}
+  .ci .nm{flex:1}
+  .parent-btn{width:100%;font-size:12px;font-weight:700;color:var(--indigo);background:#eef2f7;border:1px solid #cdd7e4;border-radius:11px;padding:11px;cursor:pointer;margin-top:4px}
+  .karte-link{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font-family:"Shippori Mincho",serif;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(#cf4b32,#b3381f);border-radius:12px;padding:13px 15px;text-decoration:none;box-shadow:0 12px 22px -14px #b3381f,inset 0 1px 0 #fff4;margin-bottom:10px}
+  .karte-link:hover{filter:brightness(1.05)}
+
+  .errbox{font-size:11.5px;color:var(--shu);background:var(--shu-soft);border:1px solid #d8b3aa;border-radius:9px;padding:11px;line-height:1.6;margin-top:10px}
+  .demo-tag{font-size:10px;color:var(--amber);text-align:center;margin-top:10px}
+
+  .toast-wrap{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:9px;align-items:center}
+  .toast{max-width:440px;font-size:12px;line-height:1.55;padding:12px 15px;border-radius:12px;box-shadow:0 18px 40px -16px #0008;background:#23332a;color:#eef3e8;border:1px solid #3c5142;animation:pop .35s}
+  @keyframes pop{from{opacity:0;transform:translateY(-8px)}to{opacity:1}}
+
+  /* header actions */
+  .scr-top .r1{align-items:flex-start}
+  .hdwho{display:flex;flex-direction:column;gap:2px}
+  .hdacts{display:flex;gap:7px;align-items:center}
+  .hdbtn{position:relative;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;transition:.15s}
+  .hdbtn:hover{border-color:var(--shu);color:var(--shu)}
+  .hdbtn svg{width:17px;height:17px}
+  .hdbtn .badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--shu);color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;border:2px solid #fbf7ef}
+  .hdbtn .badge.zero{display:none}
+
+  /* sliding sheets over the phone screen */
+  .sheet{position:absolute;inset:0;background:var(--paper-2);z-index:20;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);visibility:hidden}
+  .sheet.on{transform:translateY(0);visibility:visible}
+  .sheet-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:20px 18px 13px;border-bottom:1px solid var(--line-soft);background:linear-gradient(#fbf7ef,#fbf7efe6)}
+  .sheet-title{font-family:"Shippori Mincho",serif;font-weight:800;font-size:17px}
+  .sheet-title small{display:block;font-family:"Zen Kaku Gothic New";font-weight:400;font-size:10.5px;color:var(--ink-faint);margin-top:2px}
+  .sheet-close{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);font-size:18px;cursor:pointer;line-height:1}
+  .sheet-close:hover{color:var(--shu);border-color:var(--shu)}
+  .sheet-body{flex:1;overflow:auto;padding:16px 18px 26px}
+  .sheet-act{font-size:11px;color:var(--indigo);background:none;border:0;cursor:pointer;font-weight:700}
+
+  /* notifications */
+  .notif{display:flex;gap:11px;padding:13px 0;border-top:1px solid var(--line-soft);cursor:pointer;position:relative}
+  .notif:first-child{border-top:0}
+  .notif .nic{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;font-size:16px}
+  .notif .nic.ok{background:var(--moss-soft)}.notif .nic.cal{background:var(--shu-soft)}.notif .nic.up{background:#e4eaf2}.notif .nic.tip{background:#f6ead0}
+  .notif .nbody{flex:1}
+  .notif .nt{font-size:12.5px;font-weight:700;line-height:1.5}
+  .notif .nd{font-size:11.5px;color:var(--ink-soft);line-height:1.6;margin-top:2px}
+  .notif .ntime{font-size:10px;color:var(--ink-faint);margin-top:4px}
+  .notif.unread .nt::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--shu);margin-left:6px;vertical-align:middle}
+  .notif-empty{font-size:12px;color:var(--ink-faint);text-align:center;padding:30px 0}
+
+  /* reminder content */
+  .rcard{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:var(--shadow);margin-bottom:14px}
+  .rcard.focus{background:linear-gradient(120deg,#f1ecf6,#efe9f3);border-color:#d8cee0;border-left:3px solid #7d5a8c}
+  .rc-h{font-family:"Shippori Mincho",serif;font-weight:700;font-size:14px;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+  .rc-h .em{color:#7d5a8c}
+  .rc-step{font-size:12.5px;line-height:1.85;color:var(--ink-soft)}
+  .rc-step b{color:#5e4470}
+  .tpl{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--line-soft)}
+  .tpl:first-of-type{border-top:0}
+  .tpl .ph{flex:1;font-size:13px}
+  .tpl .ph small{display:block;color:var(--ink-faint);font-size:10.5px;margin-top:1px}
+  .tpl .copy{font-size:10.5px;font-weight:700;color:var(--indigo);background:#eef2f7;border:1px solid #cdd7e4;border-radius:7px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+  .tpl .copy:hover{background:var(--indigo);color:#fff}
+  .tpl .copy.done{background:var(--moss);color:#fff;border-color:var(--moss)}
+  .ck{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line-soft);cursor:pointer}
+  .ck:first-of-type{border-top:0}
+  .ck .box{width:19px;height:19px;border-radius:6px;border:2px solid var(--line);flex:0 0 auto;margin-top:1px;display:grid;place-items:center;color:#fff;transition:.15s}
+  .ck.on .box{background:var(--moss);border-color:var(--moss)}
+  .ck .box svg{width:11px;height:11px;opacity:0}
+  .ck.on .box svg{opacity:1}
+  .ck .lbl{font-size:12.5px;line-height:1.6}
+  .ck.on .lbl{color:var(--ink-faint);text-decoration:line-through}
+  .miss-r{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line-soft);font-size:12.5px}
+  .miss-r:first-of-type{border-top:0}
+  .miss-r .dot{width:7px;height:7px;border-radius:50%;background:#7d5a8c;flex:0 0 auto}
+  .miss-r small{color:var(--ink-faint);font-size:10.5px}
+
+  /* choice: 速報 / 確定 */
+  .choice{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:13px;cursor:pointer;box-shadow:var(--shadow);transition:.15s}
+  .choice:hover{border-color:var(--shu);transform:translateY(-1px)}
+  .ch-top{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .ch-ic{font-size:19px}
+  .ch-name{font-family:"Shippori Mincho",serif;font-weight:800;font-size:16px;flex:1}
+  .ch-tag{font-size:10px;font-weight:700;border-radius:999px;padding:3px 9px}
+  .ch-tag.warn{color:var(--amber);background:var(--amber-soft)}
+  .ch-tag.ok{color:var(--moss);background:var(--moss-soft)}
+  .ch-desc{font-size:12.5px;line-height:1.7;color:var(--ink-soft)}
+  .ch-desc b{color:var(--ink)}
+  .ch-note{font-size:11px;line-height:1.65;color:var(--ink-faint);margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+  .ch-note b{color:var(--shu)}
+
+  /* provenance banner (result) */
+  .prov-banner{display:flex;gap:11px;align-items:flex-start;background:var(--amber-soft);border:1px solid #e6c98c;border-radius:13px;padding:12px 14px;margin-bottom:14px}
+  .prov-banner.confirmed{background:var(--moss-soft);border-color:#bcd0a0}
+  .pb-ic{font-size:18px;flex:0 0 auto;line-height:1.3}
+  .pb-txt{font-size:11.5px;line-height:1.6}
+  .pb-txt b{display:block;font-family:"Shippori Mincho",serif;font-weight:800;font-size:13.5px;color:var(--ink);margin-bottom:2px}
+  .pb-txt span{color:var(--ink-soft)}
+  .pb-link{display:block;margin-top:7px;font-size:11px;font-weight:700;color:var(--indigo);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+  .lv.prov{background:var(--amber-soft);color:var(--amber)}
+  .lv.prov.confirmed{background:var(--moss-soft);color:var(--moss)}
+
+  /* pending screen */
+  #p-pending .center{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 10px}
+  .pend-ic{width:64px;height:64px;border-radius:50%;background:var(--moss-soft);display:grid;place-items:center;font-size:30px;margin-bottom:18px}
+  #p-ocrfail .center{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 14px}
+  .fail-ic{width:64px;height:64px;border-radius:50%;background:var(--shu-soft);color:var(--shu);display:grid;place-items:center;font-size:30px;margin-bottom:18px}
+  #p-ocrfail .msg{font-family:"Shippori Mincho",serif;font-weight:800;font-size:19px;margin-bottom:8px}
+  #p-ocrfail .sub{font-size:12.5px;color:var(--ink-soft);line-height:1.8;margin-bottom:22px}
+  #p-ocrfail .btn{max-width:280px}
+  #p-pending .msg{font-family:"Shippori Mincho",serif;font-weight:800;font-size:19px;margin-bottom:8px}
+  #p-pending .sub{font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+
+  /* 速報→確定 差分カード */
+  .diff-card{border-left:3px solid var(--moss)}
+  .diff-card .ch{justify-content:flex-start}
+  .diff-badge{margin-left:9px;font-size:9.5px;font-weight:700;color:var(--moss);background:var(--moss-soft);border-radius:999px;padding:3px 9px}
+  .diff-lead{font-size:11px;color:var(--ink-faint);line-height:1.65;margin:2px 0 10px}
+  .diff-row{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line-soft)}
+  .diff-row:first-of-type{border-top:0}
+  .diff-row .dtag{flex:0 0 auto;font-size:9.5px;font-weight:700;border-radius:6px;padding:3px 8px;height:fit-content;white-space:nowrap}
+  .diff-row .dtag.add{color:var(--moss);background:var(--moss-soft)}
+  .diff-row .dtag.adj{color:var(--amber);background:var(--amber-soft)}
+  .diff-row .dtag.gap{color:#7d5a8c;background:#f1ecf6}
+  .diff-row .dbody{flex:1;font-size:12.5px;line-height:1.7}
+  .diff-row .dbody .dh{font-weight:700}
+  .diff-row .dchange{font-size:11.5px;color:var(--ink-soft);margin-top:3px}
+  .diff-row .dchange .was{color:var(--ink-faint);text-decoration:line-through;margin-right:6px}
+  .diff-row .dchange .now{color:var(--moss);font-weight:700}
+</style>
+
+<div class="wrap">
+  <!-- ============ RAIL ============ -->
+  <div class="rail">
+    <div class="brand"><span class="mark">Refine</span><span class="sub">生 徒 ア プ リ</span></div>
+    <div class="tagline">答案に、品格を。<br>記述力を磨き上げる添削。</div>
+    <span class="api-chip"><span class="d"></span>Claude API（claude-sonnet-4）が採点</span>
+    <ol class="steps" id="rail">
+      <li data-s="capture">① 提出<small>問題文＋手書き答案を選ぶ</small></li>
+      <li data-s="compress">② 自動圧縮<small>スマホ側でリサイズして送信</small></li>
+      <li data-s="ocr">③ OCR照合<small>AIの読み取りを生徒が確認</small></li>
+      <li data-s="grade">④ AI採点<small>論理ブロックごとに記述を採点</small></li>
+      <li data-s="result">⑤ 結果と記述力<small>講評・洗練案・記述力グラフ</small></li>
+    </ol>
+    <div class="railnote">画像はClaudeのVisionで読み取り、論理ブロックごとの採点・解答方針尊重型の記述案・類題までを生成します。APIに接続できない環境ではサンプル応答で動作します。</div>
+  </div>
+
+  <!-- ============ DEVICE ============ -->
+  <div class="device">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="scr-top">
+        <div class="r1">
+          <div class="hdwho"><span class="logo">Refine<i>.</i></span><span class="who">佐藤 一輝 さん（高3）</span></div>
+          <div class="hdacts">
+            <button class="hdbtn" id="btnReminder" title="記述の心得・直前リマインダー" aria-label="記述の心得">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4h9a1 1 0 0 1 1 1v15l-5-3-5 3V5a1 1 0 0 1 1-1z"/><path d="M5 8v12l4-2.4"/></svg>
+            </button>
+            <button class="hdbtn" id="btnNotif" title="通知" aria-label="通知">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              <span class="badge" id="notifBadge">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="scr-scroll">
+
+        <!-- capture -->
+        <div class="pane on" id="p-capture">
+          <h3 class="title">答案を提出</h3>
+          <div class="lead">問題文と手書き答案を選んでください。複数ページにわたる場合は何枚でも追加できます。</div>
+          <div class="self">
+            <div class="self-row">
+              <label class="self-lbl" for="selfRange">あなたが思う正答率</label>
+              <span class="self-val"><b id="selfVal">70</b>%</span>
+            </div>
+            <input type="range" id="selfRange" min="0" max="100" step="5" value="70" class="self-range">
+            <div class="self-hint">提出後、AIの予想点とのズレを見える化します。「できたつもり」のクセに気づくためのものです。</div>
+            <div class="self-pts">
+              <label>この問題の配点<small>任意・分かれば</small></label>
+              <input type="number" id="maxInput" class="num-input" min="1" max="200" placeholder="配点"><span class="u">点</span>
+            </div>
+          </div>
+          <label class="uptile" id="tileQ">
+            <svg class="dash"><rect x="1.5" y="1.5" width="96%" height="92%" rx="13" ry="13"/></svg>
+            <div class="ic">📄</div><div class="lbl">問題文の写真</div><div class="meta" id="metaQ">タップして選択（複数可）</div>
+            <input type="file" accept="image/*" id="fileQ" multiple>
+          </label>
+          <div class="thumbs" id="thumbsQ"></div>
+          <label class="uptile" id="tileA">
+            <svg class="dash"><rect x="1.5" y="1.5" width="96%" height="92%" rx="13" ry="13"/></svg>
+            <div class="ic">✍️</div><div class="lbl">手書き答案の写真</div><div class="meta" id="metaA">タップして選択（複数可）</div>
+            <input type="file" accept="image/*" id="fileA" multiple>
+          </label>
+          <div class="thumbs" id="thumbsA"></div>
+          <button class="btn" id="submitBtn" disabled>提出する</button>
+          <span class="sample-link" id="sampleLink">写真がない → サンプル答案で試す</span>
+        </div>
+
+        <!-- compress -->
+        <div class="pane" id="p-compress">
+          <div class="center">
+            <div class="ring"></div>
+            <div class="msg">画像を圧縮しています</div>
+            <div class="sub">サーバー負荷を抑えるため<br>スマホ側でリサイズして送信します</div>
+            <div class="compress-stat" id="compressStat"></div>
+          </div>
+        </div>
+
+        <!-- ocr -->
+        <div class="pane" id="p-ocr">
+          <h3 class="title">読み取りの確認</h3>
+          <div class="lead">AIが読み取った内容です。答案・問題文それぞれ、違うところがあれば言葉で伝えれば読み直します。</div>
+          <div class="octabs">
+            <div class="octab on" data-oc="a">手書き答案<span class="warn"></span></div>
+            <div class="octab" data-oc="q">問題文<span class="warn"></span></div>
+          </div>
+          <div class="ocrbox">
+            <div class="ocr-h"><span id="ocrLabel">答案の読み取り結果</span><span id="ocrRev" style="color:var(--moss);display:none"></span></div>
+            <div class="ocr-read" id="ocrPrev"></div>
+          </div>
+
+          <div class="fixbox">
+            <div class="fix-h" id="fixH">答案の違う箇所を伝える</div>
+            <div class="chips" id="ocrChips">
+              <span class="chip">符号が逆</span>
+              <span class="chip">数字が違う</span>
+              <span class="chip">行が抜けている</span>
+              <span class="chip">分数の上下が逆</span>
+            </div>
+            <textarea class="fix-input" id="ocrFix" rows="2" placeholder="違う箇所をことばで伝えてください"></textarea>
+            <button class="btn ghost" id="ocrFixBtn" style="margin-top:8px">この内容で読み直してもらう</button>
+          </div>
+
+          <button class="btn" id="ocrOkBtn" style="margin-top:14px">この内容で採点する</button>
+          <button class="btn ghost" id="ocrBackBtn" style="margin-top:8px">写真を選び直す</button>
+        </div>
+
+        <!-- ocr failed: offer original-quality retry -->
+        <div class="pane" id="p-ocrfail">
+          <div class="center">
+            <div class="fail-ic">⚠</div>
+            <div class="msg">読み取りに失敗しました</div>
+            <div class="sub" id="failHint">送信用に圧縮した画像では、AIが文字をうまく読み取れませんでした。圧縮前の<b>オリジナル画質</b>で読み直すと、成功することがあります。</div>
+            <button class="btn" id="retryOriginal">元の画質で読み直す</button>
+            <button class="btn ghost" id="failSample" style="margin-top:10px">サンプルで試す</button>
+            <button class="btn ghost" id="failBack" style="margin-top:8px">写真を選び直す</button>
+          </div>
+        </div>
+
+        <!-- choice: 速報を見る / 確定を待つ -->
+        <div class="pane" id="p-choice">
+          <h3 class="title">受け取り方を選ぶ</h3>
+          <div class="lead">添削はすべて先生が確認したうえでお届けします。記憶が新しいうちに方向性だけ先に知りたい場合は、速報（先生の確認前）を受け取れます。</div>
+
+          <button class="choice" id="choiceSpeed">
+            <div class="ch-top"><span class="ch-ic">⚡</span><span class="ch-name">いま速報を見る</span><span class="ch-tag warn">確認前</span></div>
+            <div class="ch-desc">AIの採点・講評・記述案を<b>すぐに</b>確認できます。方向性が合っているかをその場で把握できます。</div>
+            <div class="ch-note">⚠ AIのみの一次判定です。精度は完全ではなく、特に論理の抜け（除外点・場合分け）は誤ることがあります。<b>確定版は先生の確認後にあらためてお届けします。</b></div>
+          </button>
+
+          <button class="choice" id="choiceWait">
+            <div class="ch-top"><span class="ch-ic">🛡</span><span class="ch-name">確定を待つ</span><span class="ch-tag ok">確認済み</span></div>
+            <div class="ch-desc">先生が確認・調整した<b>確定版だけ</b>を受け取ります。返却されたら通知でお知らせします。</div>
+            <div class="ch-note">いちばん信頼できる添削です。お届けまで少し時間がかかります。</div>
+          </button>
+
+          <button class="btn ghost" id="choiceBack" style="margin-top:6px">読み取りの確認に戻る</button>
+        </div>
+
+        <!-- grade -->
+        <div class="pane" id="p-grade">
+          <div class="center">
+            <div class="ring"></div>
+            <div class="msg" id="gradeMsg">Claudeが採点しています</div>
+            <div class="sub" id="gradeSub">論理ブロックごとに配点し<br>あなたの方針に沿った記述案を作成中…</div>
+          </div>
+        </div>
+
+        <!-- pending: 確定待ち受付 -->
+        <div class="pane" id="p-pending">
+          <div class="center">
+            <div class="pend-ic">🛡</div>
+            <div class="msg">提出を受け付けました</div>
+            <div class="sub">先生が確認したうえで添削をお届けします。<br>返却されたら<b>通知</b>でお知らせします。</div>
+            <button class="btn" id="pendingDemo" style="margin-top:22px">（デモ）確定版が届いたことにする</button>
+            <button class="btn ghost" id="pendingBack" style="margin-top:10px">最初に戻る</button>
+          </div>
+        </div>
+
+        <!-- result -->
+        <div class="pane" id="p-result">
+          <div class="prov-banner" id="provBanner" style="display:none">
+            <span class="pb-ic" id="pbIc">⏳</span>
+            <div class="pb-txt"><b id="pbTitle">先生の確認前（速報）</b><span id="pbSub">AI採点のみの速報です。確定版は先生の確認後にお届けします。</span><button class="pb-link" id="pbDiff" style="display:none">速報からの変更点を見る</button></div>
+          </div>
+          <div class="card">
+            <div class="scorerow"><span class="big" id="rBig">0</span><span class="sm">/ <span id="rMax">0</span> 点</span><span class="lv" id="rLv">AI予想</span></div>
+            <div class="bar"><span id="rBar" style="width:0%"></span></div>
+            <div class="blocks" id="rBlocks"></div>
+          </div>
+          <div class="card diff-card" id="diffCard" style="display:none">
+            <div class="ch">速報からの変更点<span class="diff-badge">先生が確認</span></div>
+            <div class="diff-lead">速報（AIのみ）から、先生の確認で次が更新されました。速報は方向性の目安としてお使いください。</div>
+            <div id="diffList"></div>
+          </div>
+          <div class="card">
+            <div class="ch">提出した内容を見返す</div>
+            <div class="subm-tabs">
+              <div class="subm-tab on" data-sm="a">答案</div>
+              <div class="subm-tab" data-sm="q">問題文</div>
+            </div>
+            <div class="rthumbs" id="smThumbs"></div>
+            <div class="subm-empty" id="smEmpty" style="display:none"></div>
+            <details class="subm-text"><summary>AIが読み取ったテキストを見る</summary><div class="body" id="smText"></div></details>
+          </div>
+          <div class="card" id="metaCard">
+            <div class="ch">自己評価とのズレ</div>
+            <div class="meta-cmp">
+              <div class="mc-col"><div class="mc-num" id="mcSelf">–</div><div class="mc-lbl">あなたの予想</div></div>
+              <div class="mc-delta align" id="mcDelta">±0</div>
+              <div class="mc-col"><div class="mc-num shu" id="mcAi">–</div><div class="mc-lbl">AIの予想</div></div>
+            </div>
+            <div class="mc-msg" id="mcMsg"></div>
+          </div>
+          <div class="card"><div class="ch">講評</div><div class="crit" id="rCrit"></div></div>
+          <div class="card"><div class="ch">洗練された記述案</div><div id="rRender"></div></div>
+          <div class="card" style="background:#fbf7ee;border-color:var(--line-soft)"><div class="ch">復習用の類題（答えは伏せています）</div><div class="simq" id="rSimQ"></div><div class="sima">自力で記述し直して提出しましょう。</div></div>
+
+          <div class="card">
+            <div class="ch">記述力の評価</div>
+            <div class="wsub">問題の難しさに左右されない「書き方の質」を評価します。難問でも記述が丁寧なら高く出ます。</div>
+            <div id="axisBox"></div>
+            <div class="wtrend">
+              <div class="tl"><span>記述力スコアの推移</span><span>過去の添削 → 今回</span></div>
+              <div id="growthChart"></div>
+            </div>
+            <div class="wcomment" id="wComment"></div>
+          </div>
+          <a class="karte-link" href="refine_karte_student.html" target="_blank">
+            <span>あなたの記録（カルテ）を見る</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <button class="parent-btn" id="parentBtn">保護者へ成長レポートを共有する</button>
+          <div class="demo-tag" id="demoTag" style="display:none">デモ：サンプル応答を表示しています</div>
+          <button class="btn ghost" id="againBtn" style="margin-top:12px">最初に戻る</button>
+        </div>
+
+      </div>
+
+      <!-- 通知センター -->
+      <div class="sheet" id="sheet-notif">
+        <div class="sheet-top">
+          <div class="sheet-title">通知<small>添削の返却・リマインダー</small></div>
+          <button class="sheet-close" data-close="sheet-notif" aria-label="閉じる">×</button>
+        </div>
+        <div class="sheet-body">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:4px"><button class="sheet-act" id="markAll">すべて既読にする</button></div>
+          <div id="notifList"></div>
+        </div>
+      </div>
+
+      <!-- 記述の心得・直前リマインダー -->
+      <div class="sheet" id="sheet-reminder">
+        <div class="sheet-top">
+          <div class="sheet-title">記述の心得<small>テスト直前に開く・いつでも見返せます</small></div>
+          <button class="sheet-close" data-close="sheet-reminder" aria-label="閉じる">×</button>
+        </div>
+        <div class="sheet-body">
+          <div class="rcard focus">
+            <div class="rc-h"><span class="em">★</span> いまのあなたの最優先課題</div>
+            <div class="rc-step" id="remFocus"></div>
+          </div>
+
+          <div class="rcard">
+            <div class="rc-h">本番で迷わない 記述テンプレート</div>
+            <div style="font-size:11px;color:var(--ink-faint);margin-bottom:8px;line-height:1.6">難関大で「書いていないと減点」される必須表現です。タップでコピーできます。</div>
+            <div id="tplList"></div>
+          </div>
+
+          <div class="rcard">
+            <div class="rc-h">あなたがよくやるミス</div>
+            <div style="font-size:11px;color:var(--ink-faint);margin-bottom:8px;line-height:1.6">過去の添削から。提出前・見直しのときに思い出してください。</div>
+            <div id="missList"></div>
+          </div>
+
+          <div class="rcard">
+            <div class="rc-h">試験直前チェックリスト</div>
+            <div id="ckList"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lbClose" aria-label="閉じる">×</button>
+  <img id="lbImg" alt="拡大表示">
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const MODEL="claude-sonnet-4-20250514";
+const state={qData:[],aData:[],qCompressed:[],aCompressed:[],selfPct:70,maxHint:null,ocr:"",ocrQ:"",ocrTab:"a",smTab:"a",demo:false};
+
+/* ---------- sample fallback ---------- */
+const SAMPLE_OCR=
+`(i) n=1のとき 左辺=1 右辺=$\\dfrac{1\\cdot2}{2}$=1 よって成立。
+(ii) n=kで成り立つとする。
+$1+2+\\cdots+k+(k+1)=\\dfrac{k(k+1)}{2}+(k+1)=\\dfrac{(k+1)(k+2)}{2}$
+よって n=k+1 でも成立。 ゆえに成り立つ。`;
+const SAMPLE_OCR_Q=
+`すべての自然数 $n$ に対して、$1+2+3+\\cdots+n=\\dfrac{n(n+1)}{2}$ が成り立つことを、数学的帰納法を用いて証明せよ。`;
+const SAMPLE_GRADE={
+  score_blocks:[
+    {name:"基底段階（n=1の確認）",sub:"左辺・右辺を具体的に確認",got:2,max:2},
+    {name:"帰納法の仮定の明示",sub:"何を仮定したか数式で明記",got:1,max:3},
+    {name:"帰納段階の式変形",sub:"途中式の省略で減点",got:3,max:4},
+    {name:"結論の記述",sub:"帰納法の原理への言及が弱い",got:1,max:2}
+  ],
+  critique:"計算の方向性は完全に正しく、式変形の着眼点も良好です。難関大基準では「何を仮定したか」を数式で明記することが必須です。下の洗練案で、あなたの流れを保ったまま減点されない作法を示します。",
+  writing:{score:68,logic:55,rigor:74,form:62,comment:"式変形は明快で読みやすい記述です。一方で「n=kのとき成立すると仮定する」の明示と結論の締めを言語化できると、難易度に関わらず記述力が一段上がります。"},
+  model_latex:"(i) $n=1$ のとき、左辺 $=1$、右辺 $=\\dfrac{1\\cdot 2}{2}=1$ で成立する。\n(ii) $n=k$ のとき $1+2+\\cdots+k=\\dfrac{k(k+1)}{2}$ が成り立つと仮定する。このとき $1+2+\\cdots+k+(k+1)=\\dfrac{k(k+1)}{2}+(k+1)=\\dfrac{(k+1)(k+2)}{2}$ となり $n=k+1$ でも成立する。\n(i),(ii) より、すべての自然数 $n$ で与式は成り立つ。$\\blacksquare$",
+  similar:"すべての自然数 $n$ に対して $1^2+2^2+\\cdots+n^2=\\dfrac{n(n+1)(2n+1)}{6}$ を数学的帰納法で証明せよ。"
+};
+
+/* ---------- toast ---------- */
+function toast(html,ms=4200){const t=document.createElement("div");t.className="toast";t.innerHTML=html;$("#toasts").appendChild(t);
+  setTimeout(()=>{t.style.transition="opacity .4s";t.style.opacity=0;setTimeout(()=>t.remove(),400);},ms);}
+
+/* ---------- KaTeX mixed render ---------- */
+function renderMixed(src,el){
+  try{
+    const parts=String(src).split("$");let out="";
+    for(let i=0;i<parts.length;i++){
+      if(i%2===0)out+=parts[i].replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"<br>");
+      else out+=katex.renderToString(parts[i],{throwOnError:true,displayMode:false});
+    }
+    el.innerHTML="<div class='render'>"+out+"</div>";return true;
+  }catch(e){el.innerHTML="<div class='render'>"+String(src).replace(/\$/g,"").replace(/\n/g,"<br>")+"</div>";return false;}
+}
+
+/* ---------- navigation ---------- */
+function go(step){
+  document.querySelectorAll(".pane").forEach(p=>p.classList.remove("on"));
+  $("#p-"+step).classList.add("on");
+  $(".scr-scroll").scrollTop=0;
+  const railStep=step==="choice"?"ocr":(step==="pending"?"result":(step==="ocrfail"?"ocr":step));
+  const order=["capture","compress","ocr","grade","result"];const idx=order.indexOf(railStep);
+  document.querySelectorAll("#rail li").forEach(li=>{
+    const i=order.indexOf(li.dataset.s);li.classList.toggle("on",i===idx);li.classList.toggle("done",i<idx);
+  });
+}
+
+/* ---------- image handling + compression ---------- */
+function readFile(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
+function compress(dataUrl,maxDim=1280,q=0.7){
+  return new Promise(res=>{const img=new Image();img.onload=()=>{
+    let{width:w,height:h}=img;const s=Math.min(1,maxDim/Math.max(w,h));
+    const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    res(c.toDataURL("image/jpeg",q));};img.src=dataUrl;});
+}
+function kb(dataUrl){return Math.round((dataUrl.length*3/4)/1024);}
+
+async function handleFiles(input,which){
+  const files=Array.from(input.files||[]).filter(f=>f.type.startsWith("image/"));
+  input.value="";
+  if(!files.length)return;
+  const arr=which==="q"?state.qData:state.aData;
+  for(const f of files){arr.push({raw:await readFile(f),name:f.name});}
+  renderThumbs(which);
+}
+function renderThumbs(which){
+  const arr=which==="q"?state.qData:state.aData;
+  const box=$(which==="q"?"#thumbsQ":"#thumbsA");
+  const tile=$(which==="q"?"#tileQ":"#tileA");
+  const meta=$(which==="q"?"#metaQ":"#metaA");
+  box.innerHTML=arr.map((im,i)=>
+    `<div class="thumb"><img src="${im.raw}" alt="${i+1}枚目"><span class="pg">${i+1}</span>`+
+    `<button class="rm" data-w="${which}" data-i="${i}" aria-label="削除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`
+  ).join("");
+  box.querySelectorAll(".rm").forEach(b=>b.onclick=()=>{arr.splice(+b.dataset.i,1);renderThumbs(which);});
+  tile.classList.toggle("has",arr.length>0);
+  meta.textContent=arr.length?`${arr.length}枚 選択中 ・ タップで追加`:"タップして選択（複数可）";
+  $("#submitBtn").disabled=!(state.qData.length&&state.aData.length);
+}
+
+/* ---------- Claude API ---------- */
+function extractJSON(txt){
+  let t=txt.replace(/```json/gi,"").replace(/```/g,"").trim();
+  const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)t=t.slice(a,b+1);
+  return JSON.parse(t);
+}
+async function callClaude(messages,maxTokens=1500){
+  const res=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:MODEL,max_tokens:maxTokens,messages})
+  });
+  const data=await res.json();
+  return data.content.map(b=>b.type==="text"?b.text:"").join("\n");
+}
+function imgBlock(d){
+  const m=/^data:([^;]+);/.exec(d||"");
+  const mt=m?m[1]:"image/jpeg";
+  return {type:"image",source:{type:"base64",media_type:mt,data:d.split(",")[1]}};
+}
+function imgBlocks(arr){return arr.map(imgBlock);}
+
+const OCR_KIND={
+  a:{label:"答案",imgs:()=>state.useOriginal?state.aData.map(im=>im.raw):state.aCompressed,get:()=>state.ocr,set:v=>state.ocr=v},
+  q:{label:"問題文",imgs:()=>state.useOriginal?state.qData.map(im=>im.raw):state.qCompressed,get:()=>state.ocrQ,set:v=>state.ocrQ=v}
+};
+state.revisions={a:0,q:0};
+state.useOriginal=false;
+
+async function runOCRFor(target){
+  const k=OCR_KIND[target];const imgs=k.imgs();const n=imgs.length;
+  if(state.demo){k.set(target==="a"?SAMPLE_OCR:SAMPLE_OCR_Q);return;}
+  const what=target==="a"?"手書き数学答案":"数学の問題文";
+  const txt=await callClaude([{role:"user",content:[
+    ...imgBlocks(imgs),
+    {type:"text",text:`あなたは数学のOCRエンジンです。${n>1?`${k.label}は全${n}ページ（画像${n}枚）に渡ります。ページ順に通しで`:`画像の${what}を`}、書かれている通りに忠実に文字起こししてください。数式は $ ... $ で囲んだLaTeXで表記。添削や解釈はしないこと。出力は次のJSONのみ（説明・マークダウン禁止）: {"transcription":"..."}`}
+  ]}],1600);
+  const tr=(extractJSON(txt)||{}).transcription;
+  if(!tr||!tr.trim())throw new Error("empty OCR result");
+  k.set(tr);
+}
+async function runOCRBoth(){
+  await runOCRFor("a");
+  await runOCRFor("q");
+}
+async function reOCR(target,instruction){
+  const k=OCR_KIND[target];
+  if(state.demo){state.revisions[target]++;
+    toast("🔁 <b>修正指示を受け付けました</b><br>「"+instruction+"」を反映して"+k.label+"を読み直します（デモのためサンプルは据え置き）。");return;}
+  const txt=await callClaude([{role:"user",content:[
+    ...imgBlocks(k.imgs()),
+    {type:"text",text:
+`先ほどこの${k.label}（全${k.imgs().length}ページ）を次のように読み取りました。生徒からの修正指示を踏まえ、画像を見直して文字起こしを訂正してください。指示に関係ない箇所は変えないこと。数式は $...$ のLaTeX。出力は次のJSONのみ（説明・マークダウン禁止）: {"transcription":"..."}
+
+【現在の読み取り】
+${k.get()}
+
+【生徒の修正指示】
+${instruction}`}
+  ]}],1600);
+  k.set(extractJSON(txt).transcription);state.revisions[target]++;
+}
+async function runGrade(){
+  if(state.demo)return SAMPLE_GRADE;
+  const ptsLine=state.maxHint
+    ? `この問題の配点は ${state.maxHint} 点です。score_blocks の max の合計が ${state.maxHint} になるよう配点してください。`
+    : `配点は不明です。論理ブロックから妥当な配点（max）を推定してください。`;
+  const txt=await callClaude([{role:"user",content:[
+    ...imgBlocks(state.qCompressed),
+    {type:"text",text:
+`あなたは難関大入試の数学記述採点のプロです。画像は【問題文】、以下のテキストは生徒が確認済みの【問題文の文字起こし】と【答案の文字起こし】です。難関大の記述基準で客観的に採点してください。${ptsLine}
+方針: (1)論理ブロックごとに配点し部分点を付ける (2)生徒の解答方針を尊重した「洗練された記述案」をLaTeXで作る（模範解答の押し付けはしない） (3)講評は否定せずプロセスを評価しつつ記述の作法を助言 (4)弱点を潰す類題を1問（答えは出さず問題のみ） (5)記述力評価 writing を出す。これは問題の難易度に依存せず、答案の「書き方の質」だけを 0〜100 で評価する。難問でも記述が丁寧なら高得点、易問でも記述が雑なら低得点。得点率とは独立に評価すること。logic=論理の明示（仮定・場合分け・結論の言語化）、rigor=厳密さ（飛躍や省略のなさ）、form=表現・作法（数学的記号・必須表現の適切さ）、score=これらを総合した記述力。
+出力は次のJSONのみ。数式は $...$ のLaTeX。日本語。コードフェンス禁止。
+{"score_blocks":[{"name":"...","sub":"...","got":整数,"max":整数}],"critique":"...","writing":{"score":整数,"logic":整数,"rigor":整数,"form":整数,"comment":"記述面の助言"},"model_latex":"...","similar":"..."}
+【問題文】:
+${state.ocrQ}
+【生徒の答案】:
+${state.ocr}`}
+  ]}],1800);
+  return extractJSON(txt);
+}
+
+/* ---------- writing-score trend (sample history + this result) ---------- */
+function drawWriting(currentScore){
+  const hist=[58,62,66,71,Math.round(currentScore)];const labels=["①","②","③","④","今回"];
+  const W=256,H=132,padX=20,padTop=24,padBot=24;
+  const dmin=40,dmax=100; // 値域を絞って線を縦に広げ、ラベルの重なりを防ぐ
+  const x=i=>padX+i*(W-padX*2)/(hist.length-1);
+  const y=v=>padTop+(1-(Math.max(dmin,Math.min(dmax,v))-dmin)/(dmax-dmin))*(H-padTop-padBot);
+  const goal=80;
+  let pts=hist.map((v,i)=>x(i)+","+y(v)).join(" ");
+  let dots=hist.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===hist.length-1?5:3.5}" fill="${i===hist.length-1?'#c4402a':'#d98a3a'}"/>`).join("");
+  let lbls=labels.map((l,i)=>`<text x="${x(i)}" y="${H-7}" font-size="9" fill="#8a8475" text-anchor="middle">${l}</text>`).join("");
+  // 値ラベルは点の上に十分なオフセットを取り、線と重ならないよう配置
+  let vals=hist.map((v,i)=>`<text x="${x(i)}" y="${y(v)-10}" font-size="9.5" font-weight="700" fill="${i===hist.length-1?'#c4402a':'#8a8475'}" text-anchor="middle">${v}</text>`).join("");
+  $("#growthChart").innerHTML=
+   `<svg viewBox="0 0 ${W} ${H}" style="width:100%">
+      <line x1="${padX}" y1="${y(goal)}" x2="${W-padX}" y2="${y(goal)}" stroke="#5b6e44" stroke-dasharray="4 3" stroke-width="1"/>
+      <text x="${padX}" y="${y(goal)-5}" font-size="8" fill="#5b6e44" text-anchor="start">目安 ${goal}</text>
+      <polyline points="${pts}" fill="none" stroke="#c4402a" stroke-width="2.2" stroke-linejoin="round"/>
+      ${dots}${vals}${lbls}
+    </svg>`;
+}
+
+/* ---------- render result ---------- */
+function renderResult(g){
+  const got=g.score_blocks.reduce((a,b)=>a+(+b.got||0),0);
+  const max=g.score_blocks.reduce((a,b)=>a+(+b.max||0),0)||1;
+  $("#rBig").textContent=got;$("#rMax").textContent=max;
+  const pct=Math.round(got/max*100);$("#rBar").style.width=pct+"%";
+  // メタ認知：自己評価 vs AI予想
+  const self=state.selfPct, gap=self-pct;
+  $("#mcSelf").textContent=self+"%";$("#mcAi").textContent=pct+"%";
+  const d=$("#mcDelta");d.textContent=(gap>0?"+":"")+gap+"pt";
+  let msg;
+  if(gap>=15){d.className="mc-delta over";msg="「できた」と感じた手応えに対して、実際は記述で点を落としています。答えの正しさより<b>記述の精度</b>が伸びしろです。洗練された記述案と照らし合わせてみましょう。";}
+  else if(gap<=-15){d.className="mc-delta under";msg="自己評価より高い評価です。実際はよく書けています。<b>自信を持ってよい</b>答案です。";}
+  else{d.className="mc-delta align";msg="自己評価とAIの評価がほぼ一致。自分の答案を客観的に把握できています。この感覚を保ちましょう。";}
+  $("#mcMsg").innerHTML=msg;
+  $("#rBlocks").innerHTML=g.score_blocks.map(b=>
+    `<div class="blk"><span class="nm">${b.name}${b.sub?`<small>${b.sub}</small>`:""}</span><span class="pt">${b.got}/${b.max}</span></div>`).join("");
+  $("#rCrit").textContent=g.critique;
+  renderMixed(g.model_latex,$("#rRender"));
+  renderMixed(g.similar,$("#rSimQ"));
+  const w=(g.writing&&g.writing.score!=null)?g.writing:{score:pct,logic:pct,rigor:pct,form:pct,comment:""};
+  const axes=[["論理の明示",w.logic],["厳密さ",w.rigor],["表現・作法",w.form]];
+  $("#axisBox").innerHTML=axes.map(([n,raw])=>{const v=Math.max(0,Math.min(100,Math.round(+raw||0)));
+    return `<div class="axis"><span class="nm">${n}</span><span class="track"><span class="fill" style="width:${v}%"></span></span><span class="v">${v}</span></div>`;}).join("");
+  $("#wComment").textContent=w.comment||"";
+  drawWriting(Math.round(+w.score||pct));
+  renderSubmitted();
+  $("#demoTag").style.display=state.demo?"block":"none";
+}
+
+/* ---------- 提出物の見返し ---------- */
+function renderSubmitted(){
+  const t=state.smTab;
+  document.querySelectorAll(".subm-tab").forEach(x=>x.classList.toggle("on",x.dataset.sm===t));
+  const arr=t==="a"?state.aData:state.qData;
+  const box=$("#smThumbs"),empty=$("#smEmpty");
+  if(arr.length){
+    box.style.display="";empty.style.display="none";
+    box.innerHTML=arr.map((im,i)=>
+      `<div class="rthumb" data-t="${t}" data-i="${i}"><img src="${im.raw}" alt="${i+1}枚目"><span class="pg">${i+1}</span>`+
+      `<span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span></div>`).join("");
+    box.querySelectorAll(".rthumb").forEach(el=>el.onclick=()=>openLightbox(t,+el.dataset.i));
+  }else{
+    box.style.display="none";empty.style.display="";
+    empty.textContent=state.demo?"サンプルのため画像はありません。下のテキストで読み取り内容を確認できます。":"画像はありません。";
+  }
+  const txt=t==="a"?state.ocr:state.ocrQ;
+  renderMixed(txt||"（読み取りテキストなし）",$("#smText"));
+}
+function openLightbox(t,i){
+  const arr=t==="a"?state.aData:state.qData;if(!arr[i])return;
+  $("#lbImg").src=arr[i].raw;$("#lbCap").textContent=(t==="a"?"答案":"問題文")+` ${i+1} / ${arr.length}`;
+  $("#lightbox").classList.add("on");
+}
+
+/* ---------- OCRタブ描画 ---------- */
+function renderOcrTab(){
+  const t=state.ocrTab,k=OCR_KIND[t];
+  document.querySelectorAll(".octab").forEach(x=>x.classList.toggle("on",x.dataset.oc===t));
+  $("#ocrLabel").textContent=k.label+"の読み取り結果";
+  $("#fixH").textContent=k.label+"の違う箇所を伝える";
+  $("#ocrFix").placeholder=t==="a"?"答案の修正箇所を伝えてください":"問題文の修正箇所を伝えてください";
+  renderMixed(k.get(),$("#ocrPrev"));
+  const r=$("#ocrRev"),n=state.revisions[t];
+  if(n>0){r.style.display="";r.textContent="✓ "+n+"回 読み直し";}else{r.style.display="none";}
+}
+
+/* ---------- flow ---------- */
+async function startSubmit(){
+  state.selfPct=+$("#selfRange").value;
+  const mi=$("#maxInput").value.trim();state.maxHint=mi?Math.max(1,+mi):null;
+  state.useOriginal=false;
+  go("compress");
+  try{
+    if(!state.demo){
+      const beforeA=state.aData.reduce((s,im)=>s+kb(im.raw),0);
+      state.aCompressed=[];for(const im of state.aData)state.aCompressed.push(await compress(im.raw));
+      state.qCompressed=[];for(const im of state.qData)state.qCompressed.push(await compress(im.raw));
+      const afterA=state.aCompressed.reduce((s,d)=>s+kb(d),0);
+      $("#compressStat").textContent=`答案 ${state.aData.length}枚: ${beforeA}KB → ${afterA}KB`;
+    }else{
+      $("#compressStat").textContent="サンプル: 1840KB → 286KB";
+    }
+    await new Promise(r=>setTimeout(r,1100));
+    await runOCRBoth();
+    state.ocrTab="a";renderOcrTab();
+    go("ocr");
+  }catch(e){
+    if(state.demo){ // サンプル経路で失敗：そのままサンプルへ
+      state.ocr=SAMPLE_OCR;state.ocrQ=SAMPLE_OCR_Q;state.ocrTab="a";renderOcrTab();go("ocr");return;
+    }
+    go("ocrfail"); // 実画像でOCR失敗 → オリジナル画質での再試行を提案
+    $("#retryOriginal").style.display="";
+    $("#failHint").innerHTML="送信用に圧縮した画像では、AIが文字をうまく読み取れませんでした。圧縮前の<b>オリジナル画質</b>で読み直すと、成功することがあります。";
+  }
+}
+async function retryOriginalOCR(){
+  state.useOriginal=true;
+  go("compress");
+  $("#compressStat").textContent="オリジナル画質で読み直しています…";
+  try{
+    await runOCRBoth();
+    state.ocrTab="a";renderOcrTab();go("ocr");
+    toast("✓ オリジナル画質で読み取りに成功しました");
+  }catch(e){
+    state.useOriginal=false;
+    go("ocrfail");
+    $("#failHint").textContent="オリジナル画質でも読み取れませんでした。写真がぼやけていないか・全体が写っているかを確認して選び直すか、サンプルでお試しください。";
+    $("#retryOriginal").style.display="none";
+  }
+}
+function failToSample(){
+  state.demo=true;state.ocr=SAMPLE_OCR;state.ocrQ=SAMPLE_OCR_Q;
+  state.ocrTab="a";renderOcrTab();go("ocr");
+}
+let LAST_G=null;
+async function runAI(mode){
+  $("#gradeMsg").textContent = mode==="wait" ? "提出を処理しています" : "Claudeが採点しています";
+  $("#gradeSub").innerHTML  = mode==="wait" ? "先生に届ける準備をしています…" : "論理ブロックごとに配点し<br>あなたの方針に沿った記述案を作成中…";
+  go("grade");
+  let g;
+  try{ g=await runGrade(); if(!g||!g.score_blocks)throw new Error("bad"); }
+  catch(e){ toast("⚠ 採点に失敗したためサンプルを表示します"); state.demo=true; g=SAMPLE_GRADE; }
+  LAST_G=g;
+  return g;
+}
+
+/* 速報（先生の確認前）/ 確定（先生確認済み）の見せ分け */
+function setProv(kind){
+  const b=$("#provBanner"),lv=$("#rLv");
+  b.style.display="";
+  if(kind==="speed"){
+    b.classList.remove("confirmed");
+    $("#pbIc").textContent="⏳";
+    $("#pbTitle").textContent="先生の確認前（速報）";
+    $("#pbSub").textContent="AIの採点のみの一次判定です。精度は完全ではありません。確定版は先生の確認後にお届けします。";
+    $("#pbDiff").style.display="none";
+    hideConfirmedDiff();
+    lv.textContent="速報";lv.className="lv prov";
+  }else{ // confirmed
+    b.classList.add("confirmed");
+    $("#pbIc").textContent="✅";
+    $("#pbTitle").textContent="確定版（先生が確認済み）";
+    $("#pbSub").textContent="先生が確認・調整した添削です。安心して復習に使えます。";
+    lv.textContent="確定";lv.className="lv prov confirmed";
+  }
+}
+const DIFF_ITEMS=[
+  {tag:"gap",tagLabel:"論理の穴",dh:"軌跡の除外点の確認を追記",change:"「ただし点 (1,0) を除く」の一文を補い、必要十分が閉じました。"},
+  {tag:"adj",tagLabel:"配点調整",dh:"予想点を調整",change:"<span class=\"was\">8点</span><span class=\"now\">7点</span> 除外点の指摘により1点調整しました。"},
+  {tag:"add",tagLabel:"記述補強",dh:"結論の締めを補強",change:"方向性は速報どおり。結論を言い切る一文を加え、減点されない形にしました。"},
+];
+function showConfirmedDiff(){
+  $("#diffList").innerHTML=DIFF_ITEMS.map(d=>
+    `<div class="diff-row"><span class="dtag ${d.tag}">${d.tagLabel}</span><div class="dbody"><div class="dh">${d.dh}</div><div class="dchange">${d.change}</div></div></div>`).join("");
+  $("#diffCard").style.display="";
+  $("#pbDiff").style.display="";
+  $("#pbDiff").onclick=()=>{$("#diffCard").scrollIntoView({behavior:"smooth",block:"center"});};
+}
+function hideConfirmedDiff(){$("#diffCard").style.display="none";$("#pbDiff").style.display="none";}
+
+async function startSpeed(){
+  const g=await runAI("speed");
+  renderResult(g);
+  setProv("speed");
+  go("result");
+  pushNotif({ic:"tip",cls:"tip",t:"速報をお届けしました",d:"先生の確認前の一次判定です。確定版は確認後にお届けします。",time:"たった今",unread:true,open:"result"});
+  toast("⚡ 速報を表示しました（先生が確認中）");
+  // デモ：確定版が後から届く
+  clearTimeout(window._confirmTimer);
+  window._confirmTimer=setTimeout(()=>{
+    if(!$("#p-result").classList.contains("on"))return;
+    setProv("confirmed");showConfirmedDiff();
+    pushNotif({ic:"ok",cls:"ok",t:"確定版が届きました",d:"先生が確認した添削です。速報からの変更点を確認できます。",time:"たった今",unread:true,open:"result"});
+    toast("🔔 通知：確定版が届きました（先生が確認済み）");
+  },7000);
+}
+async function startWait(){
+  await runAI("wait");
+  go("pending");
+  pushNotif({ic:"cal",cls:"cal",t:"添削を受け付けました",d:"先生が確認したうえでお届けします。返却され次第お知らせします。",time:"たった今",unread:true,open:"result"});
+  toast("🛡 提出を受け付けました（先生が確認します）");
+}
+function revealConfirmed(){
+  const g=LAST_G||SAMPLE_GRADE;
+  renderResult(g);
+  setProv("confirmed");showConfirmedDiff();
+  go("result");
+  pushNotif({ic:"ok",cls:"ok",t:"確定版が届きました",d:"先生が確認した添削です。講評と記述案を確認しましょう。",time:"たった今",unread:true,open:"result"});
+}
+
+/* ---------- wiring ---------- */
+$("#fileQ").addEventListener("change",e=>handleFiles(e.target,"q"));
+$("#fileA").addEventListener("change",e=>handleFiles(e.target,"a"));
+function paintRange(){const v=+$("#selfRange").value;$("#selfVal").textContent=v;
+  $("#selfRange").style.background=`linear-gradient(90deg,var(--shu) 0%,var(--shu) ${v}%,#eee3cf ${v}%)`;}
+$("#selfRange").addEventListener("input",paintRange);paintRange();
+$("#submitBtn").onclick=startSubmit;
+$("#sampleLink").onclick=()=>{state.demo=true;startSubmit();};
+document.querySelectorAll(".octab").forEach(t=>t.onclick=()=>{state.ocrTab=t.dataset.oc;$("#ocrFix").value="";renderOcrTab();});
+document.querySelectorAll(".subm-tab").forEach(t=>t.onclick=()=>{state.smTab=t.dataset.sm;renderSubmitted();});
+$("#lbClose").onclick=()=>$("#lightbox").classList.remove("on");
+$("#lightbox").onclick=e=>{if(e.target===$("#lightbox"))$("#lightbox").classList.remove("on");};
+document.querySelectorAll("#ocrChips .chip").forEach(c=>c.onclick=()=>{
+  const f=$("#ocrFix");f.value=(f.value?f.value+" / ":"")+c.textContent;f.focus();
+});
+$("#ocrFixBtn").onclick=async()=>{
+  const ins=$("#ocrFix").value.trim();
+  if(!ins){toast("⚠ 違う箇所を一言入力してください");return;}
+  const t=state.ocrTab;const btn=$("#ocrFixBtn");const prev=btn.textContent;
+  btn.disabled=true;btn.textContent="AIが読み直しています…";$("#ocrPrev").classList.add("busy");
+  try{await reOCR(t,ins);}catch(e){toast("⚠ 読み直しに失敗しました");}
+  $("#ocrPrev").classList.remove("busy");$("#ocrFix").value="";
+  btn.disabled=false;btn.textContent=prev;
+  renderOcrTab();
+};
+$("#ocrOkBtn").onclick=()=>go("choice");
+$("#retryOriginal").onclick=retryOriginalOCR;
+$("#failSample").onclick=failToSample;
+$("#failBack").onclick=()=>{state.useOriginal=false;go("capture");};
+$("#choiceSpeed").onclick=startSpeed;
+$("#choiceWait").onclick=startWait;
+$("#choiceBack").onclick=()=>go("ocr");
+$("#pendingDemo").onclick=revealConfirmed;
+$("#pendingBack").onclick=()=>location.reload();
+$("#ocrBackBtn").onclick=()=>go("capture");
+$("#parentBtn").onclick=()=>toast("📈 <b>成長レポートを共有しました</b><br>記述力スコアの推移と評価軸（論理・厳密さ・作法）を保護者向けにまとめて送信。（NotebookLM連携で視覚レポート化）",5000);
+$("#againBtn").onclick=()=>{location.reload();};
+
+/* ===================== 通知センター ＆ 記述の心得 ===================== */
+
+/* --- 通知データ（本番では returned 添削・スケジュールから生成） --- */
+let NOTIFS=[
+  {ic:"cal",cls:"cal",t:"模試まであと3日",d:"「あなたがよくやるミス」と記述テンプレートを直前に確認しましょう。",time:"今日 8:00",unread:true,open:"reminder"},
+  {ic:"ok",cls:"ok",t:"添削が返却されました",d:"数学的帰納法（数III）。記述力は今回72。結果を確認しましょう。",time:"昨日 19:24",unread:true,open:"result"},
+  {ic:"up",cls:"up",t:"記述力が +14 伸びました",d:"この1.5ヶ月で初回から大きく成長しています。とくに厳密さが向上。",time:"5/30",unread:false,open:"karte"},
+  {ic:"tip",cls:"tip",t:"今週の意識ポイント",d:"「論理の明示」を強化中。仮定と結論をことばで書き切る練習を。",time:"5/27",unread:false,open:"reminder"},
+];
+const NICON={ok:"✅",cal:"📅",up:"📈",tip:"💡"};
+function renderNotifs(){
+  const box=$("#notifList");
+  if(!NOTIFS.length){box.innerHTML=`<div class="notif-empty">通知はありません。</div>`;}
+  else box.innerHTML=NOTIFS.map((n,i)=>
+    `<div class="notif ${n.unread?'unread':''}" data-i="${i}">
+       <span class="nic ${n.cls}">${NICON[n.ic]}</span>
+       <span class="nbody"><span class="nt">${n.t}</span><span class="nd">${n.d}</span><span class="ntime">${n.time}</span></span>
+     </div>`).join("");
+  box.querySelectorAll(".notif").forEach(el=>el.onclick=()=>{
+    const n=NOTIFS[+el.dataset.i];n.unread=false;updateBadge();renderNotifs();
+    if(n.open==="result"){closeSheet("sheet-notif");if($("#p-result").classList.contains("on"))return;toast("返却済みの添削結果を開きます。（デモ：一度採点を実行すると結果が表示されます）");}
+    else if(n.open==="reminder"){openSheet("sheet-reminder");}
+    else if(n.open==="karte"){window.open("refine_karte_student.html","_blank");}
+  });
+}
+function unreadCount(){return NOTIFS.filter(n=>n.unread).length;}
+function updateBadge(){const b=$("#notifBadge");const c=unreadCount();b.textContent=c;b.classList.toggle("zero",c===0);}
+function pushNotif(n){NOTIFS.unshift(n);updateBadge();renderNotifs();}
+
+/* --- 記述の心得：データ --- */
+const FOCUS_ADVICE={
+  logic:{name:"論理の明示",step:"答案の各ブロックの頭に「〜と仮定する」「ゆえに」を一言添えるところから。何を根拠に何が言えるかを、式だけでなくことばで書き切りましょう。"},
+  rigor:{name:"厳密さ",step:"暗算で飛ばしている1行を、あえて書き出す練習を。なぜその変形ができるのかを省略しないことが、難関大では得点に直結します。"},
+  form:{name:"表現・作法",step:"模範解答の言い回しを1つずつ自分の答案に取り入れて。減点されない作法を体に染み込ませましょう。"},
+};
+const STU_AXES={logic:55,rigor:74,form:62};
+const TEMPLATES=[
+  {ph:"〜と仮定する",sub:"場合分け・帰納法の仮定を明示"},
+  {ph:"ゆえに / よって",sub:"論理のつながりを示す"},
+  {ph:"〜とおく",sub:"変数・文字の定義を宣言"},
+  {ph:"（i）（ii）より",sub:"場合分けの結論を統合"},
+  {ph:"これは〜を満たす",sub:"条件の確認を明記"},
+  {ph:"以上より、〜が成り立つ",sub:"結論をはっきり締める"},
+];
+const STU_MISTAKES=[
+  {label:"記述の緩さ",sub:"仮定・結論をことばで明示する"},
+  {label:"途中式の省略",sub:"変形の理由を一行添える"},
+  {label:"場合分けの漏れ",sub:"境界の条件を見落とさない"},
+];
+const CHECKLIST=[
+  "問題文の条件を全部使ったか確認した",
+  "「〜と仮定する」「ゆえに」を書いたか見直した",
+  "場合分けの境界（等号の有無）を確認した",
+  "最後に結論をことばで締めた",
+  "答えだけでなく、そこに至る論理を書いた",
+];
+
+function renderReminder(){
+  const weakest=Object.keys(STU_AXES).reduce((a,b)=>STU_AXES[a]<=STU_AXES[b]?a:b);
+  const f=FOCUS_ADVICE[weakest];
+  $("#remFocus").innerHTML=`記述力をさらに上げる鍵は <b>${f.name}</b> です。${f.step}`;
+  $("#tplList").innerHTML=TEMPLATES.map(t=>
+    `<div class="tpl"><span class="ph">${t.ph}<small>${t.sub}</small></span><button class="copy" data-ph="${t.ph}">コピー</button></div>`).join("");
+  $("#tplList").querySelectorAll(".copy").forEach(b=>b.onclick=()=>{
+    const txt=b.dataset.ph;
+    const done=()=>{b.textContent="コピー済";b.classList.add("done");setTimeout(()=>{b.textContent="コピー";b.classList.remove("done");},1400);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,done);}else done();
+  });
+  $("#missList").innerHTML=STU_MISTAKES.map(m=>
+    `<div class="miss-r"><span class="dot"></span><span>${m.label}<small>　${m.sub}</small></span></div>`).join("");
+  $("#ckList").innerHTML=CHECKLIST.map((c,i)=>
+    `<div class="ck" data-i="${i}"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path d="M20 6 9 17l-5-5"/></svg></span><span class="lbl">${c}</span></div>`).join("");
+  $("#ckList").querySelectorAll(".ck").forEach(el=>el.onclick=()=>el.classList.toggle("on"));
+}
+
+/* --- シート開閉 --- */
+function openSheet(id){document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on"));$("#"+id).classList.add("on");}
+function closeSheet(id){$("#"+id).classList.remove("on");}
+$("#btnNotif").onclick=()=>openSheet("sheet-notif");
+$("#btnReminder").onclick=()=>openSheet("sheet-reminder");
+document.querySelectorAll(".sheet-close").forEach(b=>b.onclick=()=>closeSheet(b.dataset.close));
+$("#markAll").onclick=()=>{NOTIFS.forEach(n=>n.unread=false);updateBadge();renderNotifs();};
+
+renderNotifs();updateBadge();renderReminder();
+go("capture");
+</script>

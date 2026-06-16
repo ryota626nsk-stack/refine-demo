@@ -1,0 +1,259 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refine — 生徒ログイン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4efe3;--paper-2:#faf6ec;--ink:#23211c;--ink-soft:#5b564b;--ink-faint:#8a8475;
+    --line:#ddd4c0;--line-soft:#e8e0cf;--shu:#c4402a;--shu-soft:#e8d3cb;--indigo:#2c3a52;--moss:#5b6e44;--moss-soft:#dfe6d2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:radial-gradient(120% 80% at 90% -10%,#fbf8f0 0%,transparent 55%),
+      repeating-linear-gradient(0deg,#00000003 0 1px,transparent 1px 4px),var(--paper);
+    color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;-webkit-font-smoothing:antialiased;
+    display:flex;align-items:center;justify-content:center;padding:30px 16px;min-height:100vh;
+  }
+  .device{width:340px;background:#1b1a17;border-radius:40px;padding:12px;
+    box-shadow:0 36px 70px -30px #000b,inset 0 0 0 2px #3a382f;position:relative}
+  .notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:104px;height:22px;background:#1b1a17;border-radius:0 0 15px 15px;z-index:6}
+  .screen{background:#fbf7ef;border-radius:30px;height:680px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+
+  .hero{
+    flex:0 0 auto;padding:64px 28px 30px;text-align:center;position:relative;
+    background:radial-gradient(90% 60% at 50% 0%,#fff 0%,transparent 70%),linear-gradient(#fbf7ef,#f4ecdd);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .seal{width:54px;height:54px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;
+    background:linear-gradient(#cf4b32,#b3381f);color:#fff;font-family:"Shippori Mincho",serif;font-weight:800;font-size:26px;
+    box-shadow:0 14px 26px -12px #b3381f,inset 0 1px 0 #fff4}
+  .brand{font-family:"Shippori Mincho",serif;font-weight:800;font-size:34px;letter-spacing:.04em;display:inline-block}
+  .brand i{color:var(--shu);font-style:normal}
+  .tag{font-family:"Shippori Mincho",serif;font-size:13px;color:var(--ink-soft);margin-top:8px;letter-spacing:.04em}
+
+  .body{flex:1;overflow:auto;padding:26px 26px 22px;display:flex;flex-direction:column}
+  .hello{font-family:"Shippori Mincho",serif;font-size:20px;margin:0 0 4px}
+  .hello-sub{font-size:12px;color:var(--ink-faint);margin-bottom:22px}
+
+  .field{margin-bottom:15px}
+  .field label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--ink-soft);margin-bottom:7px}
+  .input{position:relative}
+  .input input{width:100%;font-family:inherit;font-size:15px;color:var(--ink);background:#fff;
+    border:1px solid var(--line);border-radius:13px;padding:14px 14px 14px 44px;letter-spacing:.04em}
+  .input input:focus{outline:none;border-color:var(--shu);box-shadow:0 0 0 4px #c4402a1f}
+  .input .ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--ink-faint);display:flex}
+  .input .eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink-faint);background:none;border:0;cursor:pointer;padding:4px}
+
+  .row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 20px}
+  .remember{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft);cursor:pointer;user-select:none}
+  .remember .box{width:18px;height:18px;border:1.5px solid var(--line);border-radius:6px;display:grid;place-items:center;background:#fff;transition:.15s}
+  .remember.on .box{background:var(--shu);border-color:var(--shu)}
+  .remember .box svg{opacity:0;color:#fff;transition:.15s}
+  .remember.on .box svg{opacity:1}
+  .forgot{font-size:12px;color:var(--indigo);text-decoration:underline;cursor:pointer}
+
+  .btn{width:100%;font-family:"Shippori Mincho",serif;font-weight:700;font-size:16px;letter-spacing:.1em;color:#fff;
+    background:linear-gradient(#cf4b32,#b3381f);border:0;border-radius:14px;padding:15px;cursor:pointer;
+    box-shadow:0 14px 26px -12px #b3381f,inset 0 1px 0 #fff4;transition:.15s}
+  .btn:hover{filter:brightness(1.05)}
+  .btn:active{transform:translateY(1px)}
+
+  .privacy{margin-top:auto;padding-top:22px;font-size:10.5px;color:var(--ink-faint);text-align:center;line-height:1.7;display:flex;align-items:center;gap:6px;justify-content:center}
+  .privacy svg{flex:0 0 auto}
+
+  .done{position:absolute;inset:0;background:linear-gradient(#fbf7ef,#f1e8d8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:40px;opacity:0;pointer-events:none;transition:.4s}
+  .done.on{opacity:1;pointer-events:auto}
+  .done .check{width:74px;height:74px;border-radius:50%;background:var(--moss-soft);display:grid;place-items:center;color:var(--moss);animation:pop .5s cubic-bezier(.2,1.4,.3,1)}
+  @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+  .done h2{font-family:"Shippori Mincho",serif;font-size:21px;margin:0}
+  .done p{font-size:12px;color:var(--ink-soft);margin:0;line-height:1.7}
+  .done .note{font-size:10px;color:var(--ink-faint);margin-top:8px}
+  .shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .authtabs{display:flex;gap:5px;margin-bottom:20px;background:#f1e8d8;border:1px solid var(--line);border-radius:11px;padding:4px}
+  .authtab{flex:1;font-family:inherit;font-size:13px;font-weight:700;padding:9px;border:0;border-radius:8px;background:none;color:var(--ink-soft);cursor:pointer}
+  .authtab.on{background:var(--shu);color:#fff;box-shadow:0 6px 14px -8px var(--shu)}
+  .apane{display:none}
+  .apane.on{display:block;animation:fade .3s}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+  .hint-sm{font-size:10.5px;color:var(--ink-faint);margin-top:6px;line-height:1.5}
+  .idblock{background:#fff;border:1px dashed var(--shu);border-radius:12px;padding:14px 18px;margin:2px 0 4px}
+  .idblock .il{font-size:10px;letter-spacing:.12em;color:var(--ink-faint);font-weight:700}
+  .idblock .iv{font-family:var(--mono);font-size:23px;font-weight:700;color:var(--shu);margin-top:5px}
+  .pending{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--amber);background:#f6ead0;border:1px solid #e3c48f;border-radius:999px;padding:6px 13px;margin-top:4px}
+  .check.wait{background:#f6ead0;color:var(--amber)}
+  .err{font-size:11.5px;color:var(--shu);font-weight:700;min-height:14px;margin:-6px 0 11px;line-height:1.4}
+  .done-back{position:absolute;top:16px;left:16px;font-size:12px;color:var(--ink-faint);background:none;border:0;cursor:pointer}
+  .done-back:hover{color:var(--ink-soft)}
+</style>
+
+<div class="device">
+  <div class="notch"></div>
+  <div class="screen">
+    <div class="hero">
+      <div class="seal">R</div>
+      <div class="brand">Refine<i>.</i></div>
+      <div class="tag">答案に、品格を。</div>
+    </div>
+
+    <div class="body">
+      <div class="authtabs">
+        <button class="authtab on" data-m="login">ログイン</button>
+        <button class="authtab" data-m="reg">新規登録</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="apane on" id="pane-login">
+        <h1 class="hello">おかえりなさい</h1>
+        <div class="hello-sub">生徒番号とパスコードでログインしてください。</div>
+        <div class="field">
+          <label>生徒番号</label>
+          <div class="input">
+            <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 14h3"/></svg></span>
+            <input id="sid" inputmode="text" placeholder="生徒番号" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label>パスコード</label>
+          <div class="input">
+            <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+            <input id="pin" type="password" inputmode="numeric" placeholder="6桁のパスコード">
+            <button class="eye" id="eye" aria-label="表示切替"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="remember on" id="remember">
+            <span class="box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+            この端末を記憶する
+          </div>
+          <span class="forgot" id="forgot">パスコードを忘れた</span>
+        </div>
+        <div class="err" id="loginErr"></div>
+        <button class="btn" id="login">ログイン</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div class="apane" id="pane-reg">
+        <h1 class="hello">はじめての登録</h1>
+        <div class="hello-sub">登録後、管理者の承認を経て利用を開始できます。</div>
+        <div class="field">
+          <label>氏名</label>
+          <div class="input">
+            <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+            <input id="rName" placeholder="氏名" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label>志望校（記入式）</label>
+          <div class="input">
+            <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-5 9 5-9 5-9-5zM7 12v5c0 1 2.5 2.5 5 2.5s5-1.5 5-2.5v-5"/></svg></span>
+            <input id="rGoal" placeholder="志望校" autocomplete="off">
+          </div>
+          <div class="hint-sm">自由に記入できます。登録後もカルテからいつでも変更できます。</div>
+        </div>
+        <div class="field">
+          <label>パスコードを設定</label>
+          <div class="input">
+            <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+            <input id="rPin" type="password" inputmode="numeric" placeholder="6桁の数字">
+            <button class="eye" id="eye2" aria-label="表示切替"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="err" id="regErr"></div>
+        <button class="btn" id="register">登録を申請する</button>
+        <div class="hint-sm" style="text-align:center;margin-top:12px">生徒IDは登録時に自動で割り振られます。<br>氏名・志望校は申請内容として管理者に通知されます。</div>
+      </div>
+    </div>
+
+    <div class="done" id="done">
+      <button class="done-back" id="doneBack">← 戻る</button>
+      <div class="check" id="doneIcon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <h2 id="doneTitle">ようこそ、Refine へ</h2>
+      <p id="welcome">ログインしました。<br>答案の提出を始めましょう。</p>
+      <div class="idblock" id="idBlock" style="display:none"><div class="il">割り振られた生徒ID</div><div class="iv" id="idVal">—</div></div>
+      <div class="pending" id="pendingTag" style="display:none">⌛ 管理者の承認待ち</div>
+      <div class="note">※ プロトタイプのため実際の認証は行いません</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $=s=>document.querySelector(s);
+  const ICON_OK=`<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>`;
+  const ICON_WAIT=`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2h12M6 22h12M6 2c0 5 4 6 6 10 2-4 6-5 6-10M6 22c0-5 4-6 6-10"/></svg>`;
+  const KEY="refine_students";
+
+  /* ---- 永続ストレージ（本番ではサーバーDBに置き換え） ---- */
+  async function loadDB(){try{const r=await window.storage.get(KEY);return r&&r.value?JSON.parse(r.value):null;}catch(e){return null;}}
+  async function saveDB(db){try{await window.storage.set(KEY,JSON.stringify(db));}catch(e){}}
+  async function ensureDB(){
+    let db=await loadDB();
+    if(!db||!db.list){db={seq:2040,list:{
+      "S-2041":{id:"S-2041",name:"佐藤 一輝",goal:"東京大学 理科一類",pin:"000000",status:"approved"}
+    }};await saveDB(db);}
+    return db;
+  }
+
+  /* ---- tabs / toggles ---- */
+  document.querySelectorAll(".authtab").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll(".authtab").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+    const m=b.dataset.m;
+    $("#pane-login").classList.toggle("on",m==="login");$("#pane-reg").classList.toggle("on",m==="reg");
+    $("#loginErr").textContent="";$("#regErr").textContent="";
+  });
+  function eye(btn,inp){btn.onclick=()=>{const p=$(inp);p.type=p.type==="password"?"text":"password";btn.style.color=p.type==="text"?"var(--shu)":"var(--ink-faint)";};}
+  eye($("#eye"),"#pin");eye($("#eye2"),"#rPin");
+  $("#remember").onclick=()=>$("#remember").classList.toggle("on");
+  $("#forgot").onclick=()=>alert("塾の先生にお知らせください。生徒番号をもとにパスコードを再発行します。");
+  function shake(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");}
+  $("#doneBack").onclick=()=>$("#done").classList.remove("on");
+
+  /* ---- login（承認済みのみ通過） ---- */
+  async function login(){
+    const sid=$("#sid").value.trim(),pin=$("#pin").value.trim();
+    $("#loginErr").textContent="";
+    if(!sid||!pin){$("#loginErr").textContent="生徒番号とパスコードを入力してください。";shake($("#pane-login"));return;}
+    const db=await ensureDB();const u=db.list[sid];
+    if(!u){$("#loginErr").textContent="その生徒番号は登録されていません。";shake($("#pane-login"));return;}
+    if(u.pin!==pin){$("#loginErr").textContent="パスコードが違います。";shake($("#pane-login"));return;}
+    if(u.status!=="approved"){
+      $("#doneIcon").className="check wait";$("#doneIcon").innerHTML=ICON_WAIT;
+      $("#doneTitle").textContent="承認待ちです";
+      $("#welcome").innerHTML=u.name+" さんの登録は<br>管理者の承認待ちです。";
+      $("#idVal").textContent=u.id;$("#idBlock").style.display="";$("#pendingTag").style.display="";
+      $("#done").classList.add("on");return;
+    }
+    $("#doneIcon").className="check";$("#doneIcon").innerHTML=ICON_OK;
+    $("#doneTitle").textContent="ようこそ、Refine へ";
+    $("#welcome").innerHTML=u.name+" さん（"+u.id+"）<br>答案の提出を始めましょう。";
+    $("#idBlock").style.display="none";$("#pendingTag").style.display="none";
+    $("#done").classList.add("on");
+  }
+
+  /* ---- register（自動採番 → 承認待ちで保存） ---- */
+  async function register(){
+    const name=$("#rName").value.trim(),goal=$("#rGoal").value.trim(),pin=$("#rPin").value.trim();
+    $("#regErr").textContent="";
+    if(!name||!goal||!pin){$("#regErr").textContent="氏名・志望校・パスコードをすべて入力してください。";shake($("#pane-reg"));return;}
+    if(!/^\d{4,8}$/.test(pin)){$("#regErr").textContent="パスコードは4〜8桁の数字で設定してください。";shake($("#pane-reg"));return;}
+    const db=await ensureDB();
+    db.seq=(db.seq||2040)+1;const id="S-"+db.seq;            // 主キーを自動採番
+    db.list[id]={id,name,goal,pin,status:"pending"};         // 承認待ちで保存
+    await saveDB(db);
+    $("#doneIcon").className="check wait";$("#doneIcon").innerHTML=ICON_WAIT;
+    $("#doneTitle").textContent="登録を申請しました";
+    $("#welcome").innerHTML=name+" さん（志望校："+goal+"）<br>管理者の承認後にログインできます。";
+    $("#idVal").textContent=id;$("#idBlock").style.display="";$("#pendingTag").style.display="";
+    $("#done").classList.add("on");
+    $("#rName").value="";$("#rGoal").value="";$("#rPin").value="";
+  }
+
+  $("#login").onclick=login;
+  $("#register").onclick=register;
+  $("#pin").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+  $("#rPin").addEventListener("keydown",e=>{if(e.key==="Enter")register();});
+  ensureDB();
+</script>

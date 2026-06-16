@@ -1,0 +1,542 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refine — 3カラム添削エディタ（プロトタイプ）</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4efe3;        /* washi background */
+    --paper-2:#faf6ec;      /* card paper */
+    --ink:#23211c;          /* sumi ink */
+    --ink-soft:#5b564b;
+    --ink-faint:#8a8475;
+    --line:#ddd4c0;
+    --line-soft:#e8e0cf;
+    --shu:#c4402a;          /* 朱 vermilion correction red */
+    --shu-soft:#e8d3cb;
+    --indigo:#2c3a52;       /* 藍 */
+    --moss:#5b6e44;         /* approved green */
+    --moss-soft:#dfe6d2;
+    --amber:#b3791f;
+    --shadow:0 1px 0 #fff8, 0 18px 40px -24px #23211c55;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(120% 80% at 90% -10%, #fbf8f0 0%, transparent 55%),
+      repeating-linear-gradient(0deg, #00000003 0 1px, transparent 1px 4px),
+      var(--paper);
+    color:var(--ink);
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-size:14px;
+  }
+  .app{display:flex;flex-direction:column;height:100vh;min-height:640px}
+
+  /* ---------- top bar ---------- */
+  header.topbar{
+    display:flex;align-items:center;gap:18px;
+    padding:11px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(#fbf7ee,#f2ecdd);
+    box-shadow:0 1px 0 #fff;flex:0 0 auto;z-index:30;
+  }
+  .brand{display:flex;align-items:baseline;gap:9px}
+  .brand .mark{
+    font-family:"Shippori Mincho",serif;font-weight:800;font-size:25px;
+    letter-spacing:.04em;color:var(--ink);position:relative;
+  }
+  .brand .mark::after{content:"";position:absolute;right:-11px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--shu);box-shadow:0 0 0 3px #c4402a22}
+  .brand .sub{font-size:11px;color:var(--ink-faint);letter-spacing:.18em;font-weight:500}
+  .meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);background:#fff8ec;border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+  .pill b{color:var(--ink);font-weight:700}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+  .spacer{flex:1}
+  .status-tag{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--amber);
+    border:1px dashed var(--amber);border-radius:6px;padding:5px 9px;background:#fff6e2}
+
+  /* ---------- columns ---------- */
+  .cols{flex:1;display:grid;grid-template-columns:1fr 1.25fr 0.92fr;min-height:0}
+  .col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+  .col:last-child{border-right:0}
+  .col-head{
+    display:flex;align-items:center;gap:8px;padding:9px 16px;flex:0 0 auto;
+    border-bottom:1px solid var(--line-soft);background:#f7f1e4;
+  }
+  .col-head .n{font-family:"Shippori Mincho",serif;font-weight:700;font-size:12px;color:#fff;background:var(--indigo);width:20px;height:20px;border-radius:5px;display:grid;place-items:center}
+  .col-head h2{margin:0;font-family:"Shippori Mincho",serif;font-size:15px;font-weight:700;letter-spacing:.02em}
+  .col-head .hint{font-size:10.5px;color:var(--ink-faint);margin-left:auto}
+  .col-body{flex:1;overflow:auto;padding:16px}
+  .col-body::-webkit-scrollbar{width:9px}
+  .col-body::-webkit-scrollbar-thumb{background:#cabfa6;border-radius:9px;border:2px solid var(--paper)}
+
+  /* ---------- col 1 : student images ---------- */
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tab{flex:1;text-align:center;font-size:12px;font-weight:700;padding:7px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:#fff8ec;color:var(--ink-soft)}
+  .tab.on{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+  .scan{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:6px;
+    box-shadow:var(--shadow);padding:28px 20px 28px;position:relative;
+    background-image:repeating-linear-gradient(transparent 0 27px,#d9e3ee88 27px 28px);
+    background-origin:content-box;background-clip:padding-box;background-position:0 0;
+  }
+  .scan::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;background:#e7b7ad}
+  .scan .corner{position:absolute;top:8px;right:10px;font-size:9.5px;color:var(--ink-faint);font-family:var(--mono)}
+  .hw{font-family:"Klee One",cursive;font-weight:400;line-height:28px;font-size:15.5px;color:#1c2b46;white-space:pre-wrap;padding-left:14px;margin:0}
+  .hw .ok{color:#1c2b46}
+  .problem-card{background:var(--paper-2);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:18px 18px 20px}
+  .problem-card .lbl{font-size:11px;letter-spacing:.14em;color:var(--ink-faint);font-weight:700;margin-bottom:9px}
+  .problem-card .q{font-family:"Shippori Mincho",serif;font-size:15px;line-height:1.85}
+  .note-shu{margin-top:14px;font-size:11.5px;color:var(--shu);display:flex;gap:7px;align-items:flex-start}
+  .note-shu svg{flex:0 0 auto;margin-top:2px}
+
+  /* ---------- col 2 : AI output editor ---------- */
+  .block{margin-bottom:20px}
+  .block > .bh{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .block .bh .ttl{font-family:"Shippori Mincho",serif;font-weight:700;font-size:13.5px}
+  .block .bh .ai{font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--indigo);background:#e4eaf2;border-radius:4px;padding:2px 6px}
+  .block .bh .editable{font-size:9.5px;color:var(--ink-faint);margin-left:auto}
+
+  .score-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:8px;background:#fff8ec;margin-bottom:7px}
+  .score-row .name{flex:1;font-size:12.5px}
+  .score-row .name small{display:block;color:var(--ink-faint);font-size:10.5px;margin-top:1px}
+  .stepper{display:flex;align-items:center;gap:2px;font-family:var(--mono)}
+  .stepper button{width:22px;height:22px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;color:var(--ink-soft);font-size:14px;line-height:1}
+  .stepper button:hover{border-color:var(--shu);color:var(--shu)}
+  .stepper .val{min-width:46px;text-align:center;font-size:13px}
+  .stepper .val b{color:var(--shu);font-size:15px}
+  .total{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .total .lbl{font-size:11.5px;color:var(--ink-soft)}
+  .total .num{font-family:"Shippori Mincho",serif;font-weight:800;font-size:26px;color:var(--shu);line-height:1}
+  .total .num span{font-size:15px;color:var(--ink-faint)}
+
+  textarea,.src{
+    width:100%;font-family:inherit;font-size:13px;line-height:1.8;color:var(--ink);
+    background:var(--paper-2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;resize:vertical;
+  }
+  textarea:focus,.src:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 3px #2c3a5222}
+  .src{font-family:var(--mono);font-size:12.5px;line-height:1.7;background:#fbf7ee;min-height:170px;color:#33302a}
+  .src-bar{display:flex;align-items:center;gap:9px;margin-top:8px;flex-wrap:wrap}
+  .guard{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}
+  .guard.pass{color:var(--moss);background:var(--moss-soft)}
+  .guard.fail{color:var(--shu);background:var(--shu-soft)}
+  .guard .led{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}
+  .hintline{font-size:10.5px;color:var(--ink-faint)}
+  .kbd{font-family:var(--mono);background:#efe8d6;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+
+  /* ---------- col 3 : phone preview ---------- */
+  .col.phone .col-body{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#efe8da,#e7dfcd);padding-top:22px}
+  .device{
+    width:312px;flex:0 0 auto;background:#1b1a17;border-radius:36px;padding:11px;
+    box-shadow:0 30px 60px -28px #000a, inset 0 0 0 2px #3a382f;position:relative;
+  }
+  .device .notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:96px;height:20px;background:#1b1a17;border-radius:0 0 14px 14px;z-index:5}
+  .screen{background:#fbf7ef;border-radius:27px;height:560px;overflow:auto;position:relative}
+  .screen::-webkit-scrollbar{width:0}
+  .app-top{position:sticky;top:0;background:linear-gradient(#fbf7ef,#fbf7efee);backdrop-filter:blur(4px);padding:26px 16px 10px;border-bottom:1px solid var(--line-soft);z-index:4}
+  .app-top .row1{display:flex;align-items:center;justify-content:space-between}
+  .app-top .logo{font-family:"Shippori Mincho",serif;font-weight:800;font-size:16px}
+  .app-top .logo i{color:var(--shu);font-style:normal}
+  .app-top .who{font-size:10.5px;color:var(--ink-faint)}
+  .scr-body{padding:14px 16px 30px}
+  .res-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:13px;box-shadow:0 10px 24px -20px #0007}
+  .res-score{display:flex;align-items:flex-end;gap:6px}
+  .res-score .big{font-family:"Shippori Mincho",serif;font-weight:800;font-size:34px;color:var(--shu);line-height:.9}
+  .res-score .small{font-size:13px;color:var(--ink-faint);padding-bottom:4px}
+  .res-score .lv{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--indigo);background:#e4eaf2;border-radius:5px;padding:3px 7px;align-self:center}
+  .bar{height:7px;border-radius:7px;background:#eee3cf;margin-top:10px;overflow:hidden}
+  .bar > span{display:block;height:100%;background:linear-gradient(90deg,#d98a3a,var(--shu));border-radius:7px;transition:width .5s}
+  .res-h{font-family:"Shippori Mincho",serif;font-weight:700;font-size:12.5px;margin:0 0 7px;display:flex;align-items:center;gap:6px}
+  .res-h::before{content:"";width:4px;height:13px;background:var(--shu);border-radius:2px}
+  .crit{font-size:12px;line-height:1.75;color:var(--ink-soft)}
+  .render{font-size:12.5px;line-height:1.95}
+  .render .katex{font-size:1.02em}
+  .render-err{font-size:11.5px;color:var(--shu);background:var(--shu-soft);border:1px solid #d8b3aa;border-radius:9px;padding:11px 12px;line-height:1.6}
+  .sim-card{background:#fbf7ee;border:1px dashed var(--line);border-radius:12px;padding:12px}
+  .sim-card .q{font-size:11.5px;line-height:1.75}
+  .sim-card .a{font-size:10.5px;color:var(--ink-faint);margin-top:7px}
+
+  /* ---------- bottom bar ---------- */
+  footer.actionbar{
+    flex:0 0 auto;display:flex;align-items:center;gap:13px;padding:11px 20px;
+    border-top:1px solid var(--line);background:linear-gradient(#f2ecdd,#fbf7ee);
+  }
+  .know{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--ink-soft)}
+  .know .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#fff8ec;border:1px solid var(--line)}
+  .know b{color:var(--ink)}
+  .know small{display:block;color:var(--ink-faint);font-size:10px}
+  .approve{
+    font-family:"Shippori Mincho",serif;font-weight:700;font-size:15px;letter-spacing:.08em;color:#fff;
+    background:linear-gradient(#cf4b32,#b3381f);border:0;border-radius:11px;padding:12px 30px;cursor:pointer;
+    box-shadow:0 12px 24px -12px #b3381f,inset 0 1px 0 #fff4;display:flex;align-items:center;gap:9px;
+  }
+  .approve:hover{filter:brightness(1.05)}
+  .approve:disabled{background:#cbbfa8;box-shadow:none;cursor:not-allowed;color:#fff}
+
+  /* ---------- toast ---------- */
+  .toast-wrap{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:9px;align-items:center;pointer-events:none}
+  .toast{pointer-events:auto;max-width:520px;font-size:12.5px;line-height:1.6;padding:12px 16px;border-radius:12px;box-shadow:0 18px 40px -16px #0008;animation:pop .35s cubic-bezier(.2,1.2,.3,1);display:flex;gap:10px;align-items:flex-start}
+  .toast.warn{background:#fff;border:1px solid #d8b3aa;color:var(--ink)}
+  .toast.warn .ic{color:var(--shu)}
+  .toast.ok{background:#23332a;color:#eef3e8;border:1px solid #3c5142}
+  .toast.ok .ic{color:#9ccf86}
+  .toast b{font-weight:700}
+  @keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1}}
+
+  @media (max-width:1080px){
+    .cols{grid-template-columns:1fr;overflow:auto}
+    .col{border-right:0;border-bottom:1px solid var(--line)}
+    .col-body{max-height:none}
+  }
+
+  /* ---- loaded submission meta (col 1) ---- */
+  .loaded-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin-bottom:13px}
+  .loaded-meta .lm-id{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--indigo);background:var(--indigo-soft,#e4eaf2);border:1px solid #cdd7e4;border-radius:6px;padding:2px 8px}
+  .loaded-meta .lm-dot{width:4px;height:4px;border-radius:50%;background:var(--ink-faint)}
+  .loaded-meta .lm-karte{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--indigo);background:var(--indigo-soft,#e4eaf2);border:1px solid #cdd7e4;border-radius:7px;padding:3px 9px;text-decoration:none;white-space:nowrap}
+  .loaded-meta .lm-karte:hover{filter:brightness(.97)}
+
+  .selfchip{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft);background:#fff8ec;border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap;flex:0 0 auto}
+  .selfchip b{color:var(--ink);font-weight:700}
+  .selfchip .sc-ai{color:var(--shu);font-weight:700}
+  .waxis{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .waxis .nm{font-size:12px;color:var(--ink-soft);width:92px;flex:0 0 auto}
+  .waxis input[type=range]{flex:1;accent-color:var(--shu);height:4px}
+  .waxis .v{font-family:"Shippori Mincho",serif;font-weight:700;font-size:14px;color:var(--shu);width:30px;text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .wtotal{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;margin-top:6px;padding-top:9px;border-top:1px dashed var(--line)}
+  .wtotal .lbl{font-size:11.5px;color:var(--ink-soft)}
+  .wtotal .num{font-family:"Shippori Mincho",serif;font-weight:800;font-size:22px;color:var(--shu)}
+  .paxis{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .paxis .nm{font-size:10px;color:var(--ink-soft);width:60px;flex:0 0 auto}
+  .paxis .tr{flex:1;height:6px;border-radius:6px;background:#eee3cf;overflow:hidden}
+  .paxis .fl{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#d98a3a,var(--shu))}
+  .paxis .v{font-size:10.5px;font-weight:700;color:var(--shu);width:22px;text-align:right;flex:0 0 auto}
+</style>
+
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="mark">Refine</span><span class="sub">添 削 管 理 コ ン ソ ー ル</span></div>
+    <div class="meta">
+      <span class="pill"><b>佐藤 一輝</b>（高3）</span>
+      <span class="pill">数III・数学的帰納法</span>
+      <span class="pill"><span class="dot"></span>提出 5分前</span>
+    </div>
+    <div class="spacer"></div>
+    <span class="selfchip">生徒の自己評価 <b>70%</b><span style="color:var(--ink-faint)">／ AI予想 </span><span class="sc-ai" id="aiPctChip">–</span></span>
+    <span class="status-tag" id="statusTag">● 人間レビュー待ち</span>
+  </header>
+
+  <div class="cols">
+    <!-- ===== COL 1 ===== -->
+    <section class="col">
+      <div class="col-head"><span class="n">1</span><h2>生徒の提出</h2><span class="hint">キューから読み込み</span></div>
+      <div class="col-body">
+        <div class="loaded-meta">
+          <span class="lm-id">S-2041</span>
+          <span class="lm-dot"></span>佐藤 一輝（高3）
+          <span class="lm-dot"></span>5分前に提出
+          <a href="refine_karte.html" target="_blank" class="lm-karte">カルテ ›</a>
+        </div>
+        <div class="tabs">
+          <div class="tab on" data-t="ans">手書き答案</div>
+          <div class="tab" data-t="q">問題文</div>
+        </div>
+        <div id="paneAns">
+          <div class="scan">
+            <span class="corner">IMG_4471.jpg · 0.8MB</span>
+            <div class="hw">(i) n=1のとき
+　左辺=1　右辺=1·2/2=1
+　よって成立。
+
+(ii) n=kで成り立つとする。
+　1+2+…+k+(k+1)
+　 = k(k+1)/2 + (k+1)
+　 = (k+1)(k+2)/2
+　よって n=k+1 でも成立。
+
+ゆえに成り立つ。</div>
+          </div>
+          <div class="note-shu">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            OCR照合：根号・分数の認識を生徒側で確認済み。記述の「緩さ」が論点。
+          </div>
+        </div>
+        <div id="paneQ" style="display:none">
+          <div class="problem-card">
+            <div class="lbl">問 題 文</div>
+            <div class="q" id="qRender"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== COL 2 ===== -->
+    <section class="col">
+      <div class="col-head"><span class="n">2</span><h2>AI出力 ／ 編集</h2><span class="hint">Claude 生成 → 講師が微修正</span></div>
+      <div class="col-body">
+
+        <div class="block">
+          <div class="bh"><span class="ttl">精緻な採点・予想点</span><span class="ai">AI採点</span><span class="editable">論理ブロックごとに調整可</span></div>
+          <div id="scoreList"></div>
+          <div class="total"><span class="lbl">予想点</span><span class="num"><span id="gotPts">0</span> / <span id="maxPts">0</span></span></div>
+        </div>
+
+        <div class="block">
+          <div class="bh"><span class="ttl">記述力の評価</span><span class="ai">AI評価</span><span class="editable">難易度非依存・スライダーで調整</span></div>
+          <div id="axisEdit"></div>
+          <div class="wtotal"><span class="lbl">記述力スコア</span><span class="num"><span id="wScore">0</span></span></div>
+        </div>
+
+        <div class="block">
+          <div class="bh"><span class="ttl">ナレッジ連動型の講評</span><span class="ai">AI生成</span><span class="editable">加筆修正可</span></div>
+          <textarea id="critEdit" rows="5">計算の方向性は完全に正しく、式変形の着眼点も良好です。一方、難関大の記述基準では「何を仮定したか」を数式で明記することが必須です。過去の添削でも結論部の締めが弱い傾向が見られました（→生徒ナレッジ）。下の洗練案で、あなたの解法の流れを保ったまま減点されない作法を示します。</textarea>
+        </div>
+
+        <div class="block">
+          <div class="bh"><span class="ttl">解答方針尊重型の模範解答・赤ペン</span><span class="ai">LaTeX</span><span class="editable">$…$ で数式</span></div>
+          <textarea class="src" id="latexSrc" spellcheck="false"></textarea>
+          <div class="src-bar">
+            <span class="guard pass" id="guard"><span class="led"></span><span id="guardTxt">Latex Guard: 通過</span></span>
+            <span class="hintline">右の実機プレビューへライブ反映。<span class="kbd">$</span>や<span class="kbd">{ }</span>を壊すと自動検知されます。</span>
+          </div>
+        </div>
+
+        <div class="block" style="margin-bottom:4px">
+          <div class="bh"><span class="ttl">弱点克服の類題（答えのみ）</span><span class="ai">AI提案</span></div>
+          <textarea class="src" id="simSrc" rows="3" spellcheck="false">$1^2+2^2+\cdots+n^2=\dfrac{n(n+1)(2n+1)}{6}$ を数学的帰納法で証明せよ。
+ANSWER::証明問題（記述評価・解説は非提示）</textarea>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== COL 3 ===== -->
+    <section class="col phone">
+      <div class="col-head"><span class="n">3</span><h2>実機プレビュー</h2><span class="hint">生徒が受け取る画面</span></div>
+      <div class="col-body">
+        <div class="device">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="app-top">
+              <div class="row1"><span class="logo">Refine<i>.</i></span><span class="who">佐藤 一輝 さん</span></div>
+            </div>
+            <div class="scr-body">
+              <div class="res-card">
+                <div class="res-score"><span class="big" id="pBig">0</span><span class="small">/ <span id="pMax">0</span> 点</span><span class="lv" id="pLv">AI予想</span></div>
+                <div class="bar"><span id="pBar" style="width:0%"></span></div>
+              </div>
+              <div class="res-card">
+                <div class="res-h">記述力の評価</div>
+                <div id="pAxes"></div>
+              </div>
+              <div class="res-card">
+                <div class="res-h">講評</div>
+                <div class="crit" id="pCrit"></div>
+              </div>
+              <div class="res-card">
+                <div class="res-h">洗練された記述案</div>
+                <div id="pRender"></div>
+              </div>
+              <div class="res-card" style="border-style:dashed">
+                <div class="res-h">復習用の類題</div>
+                <div class="sim-card"><div class="q" id="pSimQ"></div><div class="a" id="pSimA"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="actionbar">
+    <div class="know">
+      <span class="ic">🧠</span><span><b>生徒ナレッジ</b><small>「帰納法の仮定の明示」を更新予定</small></span>
+    </div>
+    <div class="know">
+      <span class="ic">🛡</span><span><b>システムナレッジ</b><small id="sysKnow">LaTeXエラーの蓄積なし</small></span>
+    </div>
+    <div class="know">
+      <span class="ic">⚖️</span><span><b>採点ナレッジ</b><small id="gradeKnow">速報→確定の差分を蓄積</small></span>
+    </div>
+    <div class="spacer"></div>
+    <button class="approve" id="approveBtn">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+      承認して返却
+    </button>
+  </footer>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* ---------- data ---------- */
+const PROBLEM = "すべての自然数 $n$ に対して、$1+2+3+\\cdots+n=\\dfrac{n(n+1)}{2}$ が成り立つことを、数学的帰納法を用いて証明せよ。";
+
+const DEFAULT_LATEX =
+`【洗練された記述案】あなたの帰納法の流れを保ち、記述を厳密化しました。
+
+(i) $n=1$ のとき、左辺 $=1$、右辺 $=\\dfrac{1\\cdot 2}{2}=1$ となり成立する。
+
+(ii) $n=k$ のとき $1+2+\\cdots+k=\\dfrac{k(k+1)}{2}$ が成り立つと仮定する。
+このとき
+$1+2+\\cdots+k+(k+1)=\\dfrac{k(k+1)}{2}+(k+1)=\\dfrac{(k+1)(k+2)}{2}$
+となり、$n=k+1$ のときも成立する。
+
+(i),(ii) より、すべての自然数 $n$ について与式は成り立つ。$\\blacksquare$`;
+
+const SCORES = [
+  {name:"基底段階（n=1の確認）", sub:"左辺・右辺を具体的に確認", got:2, max:2},
+  {name:"帰納法の仮定の明示", sub:"何を仮定したかを数式で明記", got:1, max:3},
+  {name:"帰納段階の式変形", sub:"途中式の省略で減点", got:3, max:4},
+  {name:"結論の記述", sub:"帰納法の原理への言及が弱い", got:1, max:2},
+];
+
+const WRITING = {logic:55, rigor:74, form:62};
+const WAXES = [["logic","論理の明示"],["rigor","厳密さ"],["form","表現・作法"]];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const toasts=$("#toasts");
+function toast(kind,html,ms=4200){
+  const t=document.createElement("div");t.className="toast "+kind;
+  const ic=kind==="warn"?'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>'
+    :'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>';
+  t.innerHTML=ic+"<div>"+html+"</div>";toasts.appendChild(t);
+  setTimeout(()=>{t.style.transition="opacity .4s";t.style.opacity="0";setTimeout(()=>t.remove(),400);},ms);
+}
+
+/* render a single math string, throws on error */
+function math(tex){return katex.renderToString(tex,{throwOnError:true,displayMode:false});}
+
+/* render mixed text (with $...$) into target; returns {ok,error} */
+function renderMixed(src,target){
+  // guard: balanced $ and braces
+  const dollars=(src.match(/\$/g)||[]).length;
+  const opens=(src.match(/{/g)||[]).length, closes=(src.match(/}/g)||[]).length;
+  if(dollars%2!==0){target.innerHTML="";return{ok:false,error:"$ の数が奇数です（数式の閉じ忘れ）"};}
+  if(opens!==closes){target.innerHTML="";return{ok:false,error:"{ } の対応が取れていません（"+opens+" 個 / "+closes+" 個）"};}
+  try{
+    const parts=src.split("$");let out="";
+    for(let i=0;i<parts.length;i++){
+      if(i%2===0){ out+=parts[i].replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"<br>"); }
+      else{ out+=math(parts[i]); }
+    }
+    target.innerHTML="<div class='render'>"+out+"</div>";
+    return{ok:true};
+  }catch(e){target.innerHTML="";return{ok:false,error:(e.message||"LaTeX構文エラー").replace(/KaTeX parse error:?/,"").trim()};}
+}
+
+/* ---------- build score list ---------- */
+let sysErrCount=0, lastBroken="";
+function buildScores(){
+  const list=$("#scoreList");list.innerHTML="";
+  SCORES.forEach((s,i)=>{
+    const row=document.createElement("div");row.className="score-row";
+    row.innerHTML=`<div class="name">${s.name}<small>${s.sub}</small></div>
+      <div class="stepper">
+        <button data-d="-1">−</button>
+        <span class="val"><b id="sv${i}">${s.got}</b>/${s.max}</span>
+        <button data-d="1">＋</button>
+      </div>`;
+    row.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      s.got=Math.max(0,Math.min(s.max,s.got+ (+b.dataset.d)));
+      $("#sv"+i).textContent=s.got;refreshTotal();
+    });
+    list.appendChild(row);
+  });
+  refreshTotal();
+}
+function refreshTotal(){
+  const got=SCORES.reduce((a,s)=>a+s.got,0), max=SCORES.reduce((a,s)=>a+s.max,0);
+  $("#gotPts").textContent=got;$("#maxPts").textContent=max;
+  $("#pBig").textContent=got;$("#pMax").textContent=max;
+  const pct=max?Math.round(got/max*100):0;
+  $("#pBar").style.width=pct+"%";
+  $("#aiPctChip").textContent=pct+"%";
+}
+
+/* ---------- writing evaluation (3 axes) ---------- */
+function wScore(){return Math.round((WRITING.logic+WRITING.rigor+WRITING.form)/3);}
+function buildWriting(){
+  const box=$("#axisEdit");box.innerHTML="";
+  WAXES.forEach(([key,label])=>{
+    const row=document.createElement("div");row.className="waxis";
+    row.innerHTML=`<span class="nm">${label}</span>
+      <input type="range" min="0" max="100" step="1" value="${WRITING[key]}" data-k="${key}">
+      <span class="v" id="wv-${key}">${WRITING[key]}</span>`;
+    row.querySelector("input").addEventListener("input",e=>{
+      WRITING[key]=+e.target.value;$("#wv-"+key).textContent=WRITING[key];
+      $("#wScore").textContent=wScore();renderPAxes();
+    });
+    box.appendChild(row);
+  });
+  $("#wScore").textContent=wScore();
+  renderPAxes();
+}
+function renderPAxes(){
+  $("#pAxes").innerHTML=WAXES.map(([key,label])=>
+    `<div class="paxis"><span class="nm">${label}</span><span class="tr"><span class="fl" style="width:${WRITING[key]}%"></span></span><span class="v">${WRITING[key]}</span></div>`
+  ).join("");
+}
+
+/* ---------- live preview ---------- */
+function refreshPreview(){
+  const r=renderMixed($("#latexSrc").value,$("#pRender"));
+  const g=$("#guard"),gt=$("#guardTxt"),btn=$("#approveBtn");
+  if(r.ok){
+    g.className="guard pass";gt.textContent="Latex Guard: 通過";
+    btn.disabled=false;lastBroken="";
+  }else{
+    g.className="guard fail";gt.textContent="Latex Guard: 検知 — "+r.error;
+    $("#pRender").innerHTML="<div class='render-err'><b>⚠ 数式の表示に失敗しました</b><br>"+r.error+"</div>";
+    btn.disabled=true;
+    // simulate Phase-3 auto-detection logging to system knowledge (once per distinct break)
+    const cur=$("#latexSrc").value;
+    if(cur!==lastBroken){
+      lastBroken=cur;sysErrCount++;
+      $("#sysKnow").textContent="破損LaTeXを "+sysErrCount+" 件ログ送信済み";
+      toast("warn","<b>コンパイルエラーを自動検知</b><br>壊れたLaTeXコードをサーバーログへ送信し、<b>システムナレッジ</b>に蓄積しました。次回以降、Claudeへのプロンプトに「禁止ルール」として組み込まれます。");
+    }
+  }
+}
+
+/* ---------- similar problem ---------- */
+function refreshSim(){
+  const raw=$("#simSrc").value;const[qpart,...rest]=raw.split("ANSWER::");
+  renderMixed(qpart.trim(),$("#pSimQ"));
+  $("#pSimA").textContent="答え："+((rest.join("ANSWER::")||"").trim()||"—");
+}
+
+/* ---------- wiring ---------- */
+$("#latexSrc").value=DEFAULT_LATEX;
+renderMixed(PROBLEM,$("#qRender"));
+$("#pCrit").textContent=$("#critEdit").value;
+buildScores();
+buildWriting();
+refreshPreview();
+refreshSim();
+
+$("#latexSrc").addEventListener("input",refreshPreview);
+$("#simSrc").addEventListener("input",refreshSim);
+$("#critEdit").addEventListener("input",e=>$("#pCrit").textContent=e.target.value);
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");
+  const ans=t.dataset.t==="ans";
+  $("#paneAns").style.display=ans?"":"none";$("#paneQ").style.display=ans?"none":"";
+});
+
+$("#approveBtn").onclick=()=>{
+  if($("#approveBtn").disabled)return;
+  $("#statusTag").textContent="● 承認済み・返却完了";
+  $("#statusTag").style.color="var(--moss)";$("#statusTag").style.borderColor="var(--moss)";$("#statusTag").style.background="#eef3e6";
+  toast("ok","<b>添削を確定しました</b><br>① 生徒へプッシュ通知を送信　② 生徒ナレッジ更新（帰納法の仮定の明示）　③ システムナレッジへ反映　④ 採点ナレッジへ速報→確定の差分を記録（次回の速報精度向上）。1サイクル完了。",5500);
+};
+
+</script>

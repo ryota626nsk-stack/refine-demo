@@ -1,0 +1,208 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refine — プロトタイプ デモガイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4efe3;--bg2:#faf6ec;--bg3:#f0e7d4;--sur:#faf6ec;
+    --ln:#ddd4c0;--ln2:#c9bfa8;
+    --tx:#23211c;--txs:#5b564b;--txf:#8a8475;
+    --shu:#c4402a;--shus:#e8d3cb;
+    --ind:#2c3a52;--inds:#e4eaf2;
+    --mss:#5b6e44;--msss:#dfe6d2;
+    --amb:#b3791f;--ambs:#f6ead0;
+    --shadow:0 1px 0 #fff8,0 18px 40px -24px #23211c55;
+    --mono:"SFMono-Regular",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;color:var(--tx);font-family:"Zen Kaku Gothic New",sans-serif;
+    -webkit-font-smoothing:antialiased;font-size:14px;
+    background:radial-gradient(120% 70% at 92% -10%,#fbf8f0 0%,transparent 55%),
+      repeating-linear-gradient(0deg,#00000003 0 1px,transparent 1px 4px),var(--bg);
+    min-height:100vh}
+  a{text-decoration:none;color:inherit}
+
+  .hub-header{padding:44px 48px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+  .brand{display:flex;align-items:baseline;gap:13px}
+  .brand .mk{font-family:"Shippori Mincho",serif;font-weight:800;font-size:34px;letter-spacing:.04em;color:var(--tx);position:relative}
+  .brand .mk::after{content:"";position:absolute;right:-12px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--shu);box-shadow:0 0 0 3px #c4402a22}
+  .brand .sb{font-size:11px;letter-spacing:.24em;color:var(--txf)}
+  .beta{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--amb);background:var(--ambs);border:1px solid #e6c98c;border-radius:6px;padding:5px 11px;align-self:center}
+
+  .hero{padding:44px 48px 36px;position:relative;overflow:hidden}
+  .hero::before{content:"添削";position:absolute;right:-8px;top:-30px;font-family:"Shippori Mincho",serif;font-weight:800;font-size:260px;color:#23211c07;pointer-events:none;line-height:1;white-space:nowrap}
+  .hero h1{font-family:"Shippori Mincho",serif;font-size:36px;font-weight:800;line-height:1.4;margin:0 0 14px;letter-spacing:.02em}
+  .hero h1 em{font-style:normal;color:var(--shu)}
+  .hero .lead{font-size:13.5px;color:var(--txs);line-height:1.9;max-width:580px;margin-bottom:24px}
+  .badges{display:flex;gap:9px;flex-wrap:wrap}
+  .tb{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:999px}
+  .tb .d{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .tb.a{color:#c4402a;background:var(--shus);border:1px solid #e0b9ad}
+  .tb.b{color:#2c3a52;background:var(--inds);border:1px solid #cdd7e4}
+  .tb.c{color:var(--mss);background:var(--msss);border:1px solid #bcd0a0}
+  .tb.d2{color:var(--amb);background:var(--ambs);border:1px solid #e6c98c}
+
+  .flow-sec{padding:0 48px 44px}
+  .sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.2em;color:var(--txf);margin-bottom:18px;display:flex;align-items:center;gap:12px}
+  .sec-lbl::after{content:"";flex:1;height:1px;background:var(--ln)}
+  .flow{display:flex;align-items:center;overflow-x:auto;padding-bottom:6px}
+  .flow::-webkit-scrollbar{height:4px}
+  .flow::-webkit-scrollbar-thumb{background:var(--ln2);border-radius:4px}
+  .fnode{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:9px}
+  .fbox{border-radius:12px;padding:11px 13px;text-align:center;min-width:108px;border:1px solid var(--ln);background:var(--sur)}
+  .fbox .ph{font-size:9.5px;font-weight:700;letter-spacing:.1em;margin-bottom:5px}
+  .fbox .ico{font-size:19px;margin-bottom:3px}
+  .fbox .nm{font-family:"Shippori Mincho",serif;font-weight:700;font-size:12px;line-height:1.45}
+  .fbox .rl{font-size:9.5px;margin-top:4px}
+  .fbox.fs{border-color:#e0b9ad;background:#f6e7e2}.fbox.fs .ph{color:var(--shu)}
+  .fbox.fa{border-color:#cdd7e4;background:#eef2f8;box-shadow:0 0 20px #2c3a5220}.fbox.fa .ph{color:var(--ind)}
+  .fbox.fm{border-color:#bcd0a0;background:#eef3e6}.fbox.fm .ph{color:var(--mss)}
+  .fbox.fb{border-color:#e6cfa0;background:#f8efdc}.fbox.fb .ph{color:var(--amb)}
+  .farr{display:flex;align-items:center;color:var(--ln2);padding:0 4px;flex:0 0 auto;margin-bottom:14px}
+  .fnode .fd{font-size:10px;color:var(--txf);text-align:center;max-width:112px;line-height:1.5}
+
+  .cards-sec{padding:0 48px 56px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+  .card{background:var(--sur);border:1px solid var(--ln);border-radius:16px;padding:19px 17px;display:flex;flex-direction:column;gap:11px;box-shadow:var(--shadow);transition:transform .22s,box-shadow .22s,border-color .22s;opacity:0;animation:rise .5s forwards}
+  .card:nth-child(1){animation-delay:.06s}.card:nth-child(2){animation-delay:.14s}.card:nth-child(3){animation-delay:.22s}.card:nth-child(4){animation-delay:.30s}.card:nth-child(5){animation-delay:.38s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  .card:hover{transform:translateY(-5px)}
+  .card.sc:hover{box-shadow:0 22px 40px -18px #c4402a40;border-color:#e0b9ad}
+  .card.ac:hover{box-shadow:0 22px 40px -18px #2c3a5228;border-color:#cdd7e4}
+  .card .rb{font-size:9.5px;font-weight:700;letter-spacing:.1em;padding:3px 9px;border-radius:999px;align-self:flex-start}
+  .sc .rb{color:var(--shu);background:var(--shus);border:1px solid #e0b9ad}
+  .ac .rb{color:#2c3a52;background:var(--inds);border:1px solid #cdd7e4}
+  .card .th{border-radius:10px;background:#fffdf8;border:1px solid var(--ln);height:74px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .card .ct{font-family:"Shippori Mincho",serif;font-weight:700;font-size:14.5px;line-height:1.4}
+  .card .pt{font-size:9.5px;color:var(--txf);margin-top:2px}
+  .card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .card ul li{font-size:11.5px;color:var(--txs);display:flex;gap:7px;line-height:1.5}
+  .card ul li::before{content:"—";color:var(--txf);flex:0 0 auto}
+  .card .ait{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--ind);background:var(--inds);border:1px solid #cdd7e4;border-radius:999px;padding:4px 9px;align-self:flex-start;margin-top:auto}
+  .card .ait .d{width:6px;height:6px;border-radius:50%;background:var(--ind);box-shadow:0 0 6px var(--ind)}
+  .card .ob{display:flex;align-items:center;justify-content:space-between;font-family:"Shippori Mincho",serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;color:var(--tx);background:var(--bg3);border:1px solid var(--ln2);border-radius:10px;padding:10px 12px;cursor:pointer;margin-top:4px;transition:.15s}
+  .card .ob:hover{background:var(--ln);border-color:var(--ln2)}
+  .card .ob .fn{font-family:var(--mono);font-size:9px;color:var(--txf);font-weight:400;letter-spacing:0;margin-top:1px}
+  .card .ob svg{color:var(--txf);transition:transform .15s}
+  .card .ob:hover svg{color:var(--tx);transform:translateX(3px)}
+
+  .hub-footer{padding:32px 48px 50px;border-top:1px solid var(--ln);display:flex;align-items:flex-start;gap:32px;flex-wrap:wrap}
+  .stk-t{font-size:10.5px;font-weight:700;letter-spacing:.18em;color:var(--txf);margin-bottom:12px}
+  .stk{display:flex;gap:8px;flex-wrap:wrap}
+  .sp{font-size:11.5px;font-family:var(--mono);color:var(--txs);background:var(--bg2);border:1px solid var(--ln);border-radius:7px;padding:5px 11px}
+  .inst p{font-size:12px;color:var(--txs);line-height:1.9;margin:0}
+  .inst b{color:var(--tx)}
+  .inst code{font-family:var(--mono);font-size:11px;background:var(--bg2);padding:2px 6px;border-radius:4px;border:1px solid var(--ln)}
+
+  @media(max-width:1024px){.cards{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.hub-header,.hero,.flow-sec,.cards-sec,.hub-footer{padding-left:20px;padding-right:20px}}
+</style>
+
+<div class="hub-header">
+  <div class="brand"><span class="mk">Refine</span><span class="sb">P R O T O T Y P E &nbsp; D E M O</span></div>
+  <span class="beta">β v0.1</span>
+</div>
+
+<div class="hero">
+  <h1>記述力を磨く<br><em>AI ハイブリッド添削</em>の全体像</h1>
+  <p class="lead">AI による一次採点と人間の知見を組み合わせ、従来 1ヶ月かかった模試の添削を数分で返却するシステムのプロトタイプです。生徒側・管理者側それぞれの画面と、4フェーズの動線が揃っています。</p>
+  <div class="badges">
+    <span class="tb a"><span class="d" style="background:var(--shu)"></span>生徒アプリ（実AI採点）</span>
+    <span class="tb b"><span class="d" style="background:var(--ind)"></span>Claude Sonnet 4 API</span>
+    <span class="tb c"><span class="d" style="background:var(--mss)"></span>KaTeX ライブ数式</span>
+    <span class="tb d2"><span class="d" style="background:var(--amb)"></span>Latex Guard 自動検知</span>
+  </div>
+</div>
+
+<div class="flow-sec">
+  <div class="sec-lbl">SYSTEM FLOW — 4フェーズのデータ動線</div>
+  <div class="flow">
+    <div class="fnode">
+      <div class="fbox fs"><div class="ph">PHASE 1</div><div class="ico">📱</div><div class="nm">生徒が提出</div><div class="rl" style="color:var(--shu)">Student</div></div>
+      <div class="fd">写真→圧縮→OCR照合</div>
+    </div>
+    <div class="farr"><svg width="28" height="14" viewBox="0 0 28 14"><path d="M0 7h21M17 2l7 5-7 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="fnode">
+      <div class="fbox fa"><div class="ph">PHASE 2</div><div class="ico">🤖</div><div class="nm">Claude API<br>一次処理</div><div class="rl" style="color:var(--ind)">AI</div></div>
+      <div class="fd">採点・講評・記述案・類題</div>
+    </div>
+    <div class="farr"><svg width="28" height="14" viewBox="0 0 28 14"><path d="M0 7h21M17 2l7 5-7 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="fnode">
+      <div class="fbox fm"><div class="ph">PHASE 3</div><div class="ico">📋</div><div class="nm">講師が確認<br>・承認</div><div class="rl" style="color:var(--mss)">Admin</div></div>
+      <div class="fd">3カラムエディタで微修正</div>
+    </div>
+    <div class="farr"><svg width="28" height="14" viewBox="0 0 28 14"><path d="M0 7h21M17 2l7 5-7 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="fnode">
+      <div class="fbox fb"><div class="ph">PHASE 4</div><div class="ico">✅</div><div class="nm">返却＋<br>ナレッジ更新</div><div class="rl" style="color:var(--amb)">System</div></div>
+      <div class="fd">通知・生徒/システムナレッジ蓄積</div>
+    </div>
+  </div>
+</div>
+
+<div class="cards-sec">
+  <div class="sec-lbl">SCREENS — 7つの画面</div>
+  <div class="cards" id="cards"></div>
+</div>
+
+<div class="hub-footer">
+  <div>
+    <div class="stk-t">TECH STACK</div>
+    <div class="stk">
+      <span class="sp">claude-sonnet-4-20250514</span>
+      <span class="sp">KaTeX 0.16.9</span>
+      <span class="sp">Shippori Mincho / Zen Kaku Gothic</span>
+      <span class="sp">Vanilla JS / HTML</span>
+      <span class="sp">ConoHa VPS（予定）</span>
+    </div>
+  </div>
+  <div class="inst" style="flex:1;min-width:260px">
+    <div class="stk-t">DEMO の使い方</div>
+    <p><b>8つのHTMLファイル</b>を同じフォルダに保存し <code>refine_hub.html</code> をブラウザで開くと、各カードの「開く」ボタンで画面間を移動できます。<b>Claude.ai のアーティファクト</b>で開く場合は、各画面を個別のアーティファクトとして開いてください。生徒アプリ（<code>refine_student.html</code>）は Claude.ai 上で開くと実際のAI採点が動作します。</p>
+  </div>
+</div>
+
+<script>
+const D=[
+  {r:"stu",f:"refine_login_student.html",t:"生徒ログイン",p:"─",
+   ft:["生徒番号（識別符）＋パスコード","個人情報は識別符のみで最小化","端末記憶・パスコード表示切替"],ai:false,
+   svg:`<svg width="40" height="66" viewBox="0 0 40 66"><rect x="1" y="1" width="38" height="64" rx="8" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><rect x="12" y="3" width="16" height="5" rx="3" fill="#ddd4c0"/><circle cx="20" cy="30" r="9" fill="#fff6e9" stroke="#c4402a" stroke-width="1.2"/><rect x="17" y="30" width="6" height="1.5" rx=".75" fill="#c4402a"/><rect x="19.25" y="27" width="1.5" height="6" rx=".75" fill="#c4402a"/><rect x="6" y="46" width="28" height="8" rx="4" fill="#c4402a"/></svg>`},
+  {r:"stu",f:"refine_student.html",t:"生徒アプリ",p:"フェーズ 1・4",
+   ft:["撮影→圧縮→OCR照合（自然言語修正）","Claude APIで実AI採点","結果・成長グラフ・類題"],ai:true,
+   svg:`<svg width="40" height="66" viewBox="0 0 40 66"><rect x="1" y="1" width="38" height="64" rx="8" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><rect x="12" y="3" width="16" height="5" rx="3" fill="#ddd4c0"/><rect x="5" y="13" width="13" height="13" rx="3" fill="#fff6e9" stroke="#c4402a" stroke-width="1" stroke-dasharray="2 2"/><rect x="22" y="13" width="13" height="13" rx="3" fill="#fff6e9" stroke="#c4402a" stroke-width="1" stroke-dasharray="2 2"/><rect x="5" y="30" width="30" height="6" rx="2" fill="#fff6e9"/><rect x="5" y="39" width="30" height="4" rx="1.5" fill="#e7ddca"/><rect x="5" y="46" width="20" height="4" rx="1.5" fill="#e7ddca"/><rect x="5" y="54" width="30" height="8" rx="4" fill="#c4402a"/></svg>`},
+  {r:"adm",f:"refine_login_admin.html",t:"管理者サインイン",p:"─",
+   ft:["管理者・講師の役割切替","講師ID＋パスワード","分割レイアウト（ブランドパネル）"],ai:false,
+   svg:`<svg width="66" height="50" viewBox="0 0 66 50"><rect x="1" y="1" width="64" height="42" rx="5" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><rect x="1" y="39" width="64" height="10" rx="0 0 5 5" fill="#fff6e9"/><line x1="33" y1="1" x2="33" y2="41" stroke="#ddd4c0" stroke-width="1"/><rect x="3" y="3" width="28" height="36" rx="3" fill="#fff6e9"/><rect x="36" y="10" width="25" height="7" rx="3" fill="#e7ddca" stroke="#ddd4c0" stroke-width="1"/><rect x="36" y="21" width="25" height="7" rx="3" fill="#e7ddca" stroke="#ddd4c0" stroke-width="1"/><rect x="36" y="32" width="25" height="7" rx="3" fill="#2c3a52"/></svg>`},
+  {r:"adm",f:"refine_dashboard.html",t:"管理ダッシュボード",p:"フェーズ 1〜4",
+   ft:["提出キュー＋4フェーズ進行","KPI（未処理・トークンコスト・β計測）","新規提出のリアルタイム追加デモ"],ai:false,
+   svg:`<svg width="66" height="50" viewBox="0 0 66 50"><rect x="1" y="1" width="64" height="42" rx="5" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><rect x="3" y="3" width="60" height="10" rx="2" fill="#fff6e9"/><rect x="5" y="5" width="12" height="6" rx="2" fill="#e7ddca"/><rect x="20" y="5" width="12" height="6" rx="2" fill="#e7ddca"/><rect x="35" y="5" width="12" height="6" rx="2" fill="#e7ddca"/><rect x="50" y="5" width="11" height="6" rx="2" fill="#e7ddca"/><rect x="3" y="16" width="60" height="1" fill="#ddd4c0"/><rect x="3" y="19" width="60" height="7" rx="1" fill="#fff6e9"/><rect x="3" y="28" width="60" height="7" rx="1" fill="#fff6e9"/><rect x="3" y="36" width="48" height="6" rx="1" fill="#fff6e9"/><rect x="55" y="20" width="8" height="5" rx="2" fill="#2c3a52"/><rect x="55" y="29" width="8" height="5" rx="2" fill="#c4402a"/><rect x="55" y="37" width="8" height="4" rx="2" fill="#5b6e44"/></svg>`},
+  {r:"adm",f:"refine_editor.html",t:"3カラム添削エディタ",p:"フェーズ 3",
+   ft:["答案 / AI出力 / 実機プレビュー","KaTeXライブ数式・Latex Guard","承認→Phase4ナレッジ更新"],ai:false,
+   svg:`<svg width="66" height="50" viewBox="0 0 66 50"><rect x="1" y="1" width="64" height="42" rx="5" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><line x1="23" y1="13" x2="23" y2="41" stroke="#ddd4c0" stroke-width="1"/><line x1="46" y1="13" x2="46" y2="41" stroke="#ddd4c0" stroke-width="1"/><rect x="3" y="3" width="60" height="8" rx="2" fill="#fff6e9"/><rect x="3" y="14" width="18" height="24" rx="2" fill="#f1ead9"/><rect x="3" y="14" width="18" height="5" rx="1" fill="#f0d9d0"/><rect x="25" y="15" width="19" height="5" rx="1" fill="#e7ddca"/><rect x="25" y="22" width="19" height="3" rx="1" fill="#fff6e9"/><rect x="25" y="27" width="19" height="8" rx="1" fill="#fff6e9"/><rect x="48" y="14" width="14" height="24" rx="3" fill="#fff6e9" stroke="#c9bfa8" stroke-width="1"/><rect x="50" y="17" width="10" height="3" rx="1" fill="#c4402a33"/><rect x="50" y="22" width="10" height="9" rx="1" fill="#e7ddca"/></svg>`},
+  {r:"adm",f:"refine_karte.html",t:"生徒カルテ（講師用）",p:"個別指導・面談",
+   ft:["記述力の推移と3軸の成長","ミスパターン（生徒ナレッジ）","メタ認知の指導方針・面談メモ"],ai:false,
+   svg:`<svg width="66" height="50" viewBox="0 0 66 50"><rect x="1" y="1" width="64" height="42" rx="5" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><circle cx="12" cy="13" r="5" fill="#fff6e9" stroke="#c4402a" stroke-width="1.2"/><rect x="21" y="9" width="22" height="4" rx="2" fill="#e7ddca"/><rect x="21" y="16" width="14" height="3" rx="1.5" fill="#fff6e9"/><polyline points="6,38 17,33 28,30 39,25 50,27 60,20" fill="none" stroke="#c4402a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="60" cy="20" r="2.3" fill="#c4402a"/><line x1="6" y1="40" x2="60" y2="40" stroke="#ddd4c0" stroke-width="1"/></svg>`},
+  {r:"stu",f:"refine_karte_student.html",t:"あなたの記録（生徒用カルテ）",p:"生徒参照用",
+   ft:["記述力の推移・3軸の成長","励ましベースの成長サマリー","指導要素（ミス・面談メモ）は非表示"],ai:false,
+   svg:`<svg width="66" height="50" viewBox="0 0 66 50"><rect x="1" y="1" width="64" height="42" rx="5" fill="#faf6ec" stroke="#c9bfa8" stroke-width="1.5"/><circle cx="12" cy="13" r="5" fill="#f6e7e2" stroke="#e6a08e" stroke-width="1.2"/><rect x="21" y="10" width="20" height="4" rx="2" fill="#e7ddca"/><polyline points="6,37 17,33 28,31 39,26 50,28 60,21" fill="none" stroke="#e6a08e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="60" cy="21" r="2.3" fill="#e6a08e"/><path d="M52 11l1.5 3 3 .4-2.2 2 .5 3-2.8-1.5-2.8 1.5.5-3-2.2-2 3-.4z" fill="#d98a3a"/></svg>`}
+];
+
+const wrap=document.getElementById("cards");
+D.forEach(s=>{
+  const el=document.createElement("div");
+  el.className="card "+(s.r==="stu"?"sc":"ac");
+  el.innerHTML=`
+    <span class="rb">${s.r==="stu"?"生徒側":"管理者側"}</span>
+    <div class="th">${s.svg}</div>
+    <div><div class="ct">${s.t}</div><div class="pt">${s.p}</div></div>
+    <ul>${s.ft.map(f=>`<li>${f}</li>`).join("")}</ul>
+    ${s.ai?`<span class="ait"><span class="d"></span>Claude API 実稼働</span>`:""}
+    <a class="ob" href="${s.f}" target="_blank">
+      <div><div>このデモを開く</div><div class="fn">${s.f}</div></div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>`;
+  wrap.appendChild(el);
+});
+</script>
